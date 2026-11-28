@@ -1,4 +1,4 @@
-# EventKit Live
+# Evvy
 
 An event companion that runs in the browser, so attendees don't need to download an app. It helps them find their way before, during and after an event, and it can be reused for any event by editing one config file.
 
@@ -7,11 +7,25 @@ Built for the **"Beyond the Agenda: Reimagine the Digital Event Experience"** ch
 ## Quick start
 
 ```bash
-python3 -m http.server 8080
-# open http://localhost:8080
+cp .env.example .env   # dev defaults work as-is; add real secrets when you have them
+docker compose up -d --build
 ```
 
-There is no build step and nothing to install. It's plain HTML, CSS and JavaScript, so you can also open `index.html` directly.
+- App: http://localhost:8080
+- Mail UI (dev, Mailpit): http://localhost:8025 — dev SMTP is on port 1025
+- Postgres: port 5432 on localhost (for `npm test` and local tooling)
+
+Stop everything with `docker compose down` (add `-v` to also drop the database volume).
+
+### Development
+
+```bash
+npm ci          # install dependencies
+npm test        # node --test server/test/ (needs the db from docker compose up)
+npm start       # run the server outside Docker (DATABASE_URL must point at localhost:5432)
+```
+
+The server is Node.js 24 + Express (`server/`), PostgreSQL 16 (`db` service), and plain HTML/CSS/JS served from `public/` — no build step, no framework. SQL migrations in `server/migrations/NNN_name.sql` are applied automatically on server start and tracked in `schema_migrations`.
 
 ### URL parameters
 | Parameter | Effect |
@@ -41,7 +55,7 @@ There is no build step and nothing to install. It's plain HTML, CSS and JavaScri
 
 ## Reusing it for another event
 
-Edit only `event.js`:
+Edit only `public/event.js`:
 
 ```js
 window.EVENT_CONFIG = {
@@ -58,10 +72,14 @@ window.EVENT_CONFIG = {
 ## Project structure
 
 ```
-index.html   – app shell
-styles.css   – theme tokens (light and dark), layout
-event.js     – event config (the only file to edit per event)
-app.js       – rendering, state, assistant, map, live features
+server/             – Express app, pg pool, automatic migrations (Node 24, ES modules)
+server/migrations/  – SQL migrations (NNN_name.sql), applied on server start
+server/test/        – tests (node --test)
+public/             – the whole frontend, served statically by Express
+  index.html        – app shell
+  styles.css        – theme tokens (light and dark), layout
+  event.js          – event config (the only file to edit per event)
+  app.js            – rendering, state, assistant, map, live features
 ```
 
 ## What the prototype fakes
@@ -71,11 +89,11 @@ These parts are simulated and would be replaced in production:
 - Captions are scripted lines. In production they would come from speech-to-text plus translation.
 - The assistant matches keywords. In production it would call a language model.
 - Slides and photos are placeholders.
-- There is no backend, so announcements, Q&A and check-ins are stored on the device only.
+- The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 
 ## Comparison with existing tools
 
-| Tool | Limitation | EventKit |
+| Tool | Limitation | Evvy |
 |---|---|---|
 | Whova, Cvent, Bizzabo | Needs an app download, mostly a static agenda | Opens from a link, adapts to the time of day |
 | Sched | Agenda only | Adds live, map, networking and recap features |

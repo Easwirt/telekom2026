@@ -1,4 +1,4 @@
-/* EventKit Live — zero-install event companion. Vanilla JS, no build step.
+/* Evvy — zero-install event companion. Vanilla JS, no build step.
    Everything is driven by window.EVENT_CONFIG (event.js). */
 (function () {
   'use strict';

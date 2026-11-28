@@ -1,8 +1,8 @@
+window.EVENT_CONFIG = {
 // =====================================================================
 // EVENT CONFIG — the ONLY file an organiser edits for a new event.
 // (Also editable live in the app: Organizer mode → Config editor.)
 // =====================================================================
-window.EVENT_CONFIG = {
   event: {
     name: "TECH FORWARD",
     tagline: "Beyond the agenda",

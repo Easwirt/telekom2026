@@ -1,0 +1,29 @@
+# Evvy — engineering rules for coding agents
+
+Read `.claude/PLAN.md` (section v3) for the product roadmap. Your current task is given in the prompt; do ONLY that task.
+
+## Fixed decisions (do not change)
+- Name: **Evvy** (rename "EventKit Live" in UI/README when you touch those files).
+- Backend: Node.js 24 + Express, `pg` for Postgres, `ws` for realtime. ES modules (`"type": "module"`). Code lives in `server/`.
+- Allowed extra npm deps: nodemailer, qrcode, web-push, multer, cookie-parser. Add others only if truly needed.
+- DB: PostgreSQL 16 in Docker. SQL migrations in `server/migrations/NNN_name.sql`, applied automatically on server start by `server/migrate.js`.
+- Frontend: stays plain HTML/CSS/JS (no build step, no framework), served by Express from `public/`. Split new code into ES modules under `public/js/`.
+- Everything runs via `docker compose up --build` (services: `app`, `db`, `mailpit`). App on port 8080. Must also be production-ready: `docker-compose.prod.yml` override without mailpit, restart policies, healthchecks, volumes.
+- Config/secrets only from env (`.env`, see `.env.example`). NEVER hard-code keys. NEVER send the LLM key to the browser.
+- Do NOT open `.env` (secrets); read `.env.example` for variable names. docker compose loads `.env` automatically.
+- AI: OpenAI-compatible API at `LLM_BASE_URL` with `LLM_API_KEY`, model `LLM_MODEL` (fast: `LLM_FAST_MODEL`, embeddings: `EMBEDDING_MODEL`). Call it only from the server (`server/llm.js`, plain fetch to `/chat/completions`).
+- Auth: email magic link (sent via SMTP; in dev mailpit catches it at http://localhost:8025) + session cookie. Roles: admin, staff, speaker, attendee. First registered user becomes admin.
+- Keep `event.js` JSON import/export working for reuse (seed the DB from it on first start).
+
+## Quality bar
+- Tests: `node --test` in `server/test/`. Add tests for every new API route. `npm test` must pass.
+- After changes run: `docker compose up -d --build` then `curl -fsS http://localhost:8080/api/health`. Fix until it works.
+- Phone-first UI, 44px touch targets, light/dark, EN/SK/DE strings for new UI.
+- Small focused commits are NOT needed — do not run git commit; the orchestrator handles git.
+- When finished, print a short summary: files changed, how to verify, anything left undone.
+
+## Parallel work rules
+- Several tasks may run at the same time in separate git worktrees and get merged later.
+- Name new migrations with your task number as prefix: task 07 -> `server/migrations/070_checkpoints.sql`, `071_...`. Never renumber existing migrations.
+- Register new routes in their own file `server/routes/<feature>.js` and add one line in the router index; keep edits to shared files (server/app.js, public/js/main.js, package.json) minimal.
+- Use `docker compose` with the ports from `.env` (APP_PORT, DB_PORT, MAIL_PORT, MAIL_SMTP_PORT); never assume 8080 in tests/scripts — use `${APP_PORT:-8080}`.

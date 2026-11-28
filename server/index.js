@@ -1,0 +1,28 @@
+import { config } from './config.js';
+import { createPool } from './db.js';
+import { runMigrations } from './migrate.js';
+import { createApp } from './app.js';
+
+try {
+  const pool = createPool(config.databaseUrl);
+  const { applied } = await runMigrations(pool);
+  if (applied.length > 0) console.log(`[evvy] applied migrations: ${applied.join(', ')}`);
+
+  const app = createApp({ pool });
+  const server = app.listen(config.port, () => {
+    console.log(`[evvy] listening on http://0.0.0.0:${config.port}`);
+  });
+
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      console.log(`[evvy] ${signal} received, shutting down`);
+      server.closeAllConnections?.();
+      server.close(() => {
+        pool.end().finally(() => process.exit(0));
+      });
+    });
+  }
+} catch (err) {
+  console.error('[evvy] failed to start:', err.message);
+  process.exit(1);
+}

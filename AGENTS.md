@@ -27,3 +27,4 @@ Read `.claude/PLAN.md` (section v3) for the product roadmap. Your current task i
 - Name new migrations with your task number as prefix: task 07 -> `server/migrations/070_checkpoints.sql`, `071_...`. Never renumber existing migrations.
 - Register new routes in their own file `server/routes/<feature>.js` and add one line in the router index; keep edits to shared files (server/app.js, public/js/main.js, package.json) minimal.
 - Use `docker compose` with the ports from `.env` (APP_PORT, DB_PORT, MAIL_PORT, MAIL_SMTP_PORT); never assume 8080 in tests/scripts — use `${APP_PORT:-8080}`.
+- Docker builds can be slow when other tasks build in parallel. Build with `timeout 900 docker compose build app` and then `docker compose up -d`; if your shell tool has a time limit, run the build in the background, wait, and check again. A timed-out build is NOT a reason to stop — retry, and only finish once the acceptance criteria were actually run.

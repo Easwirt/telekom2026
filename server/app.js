@@ -14,6 +14,7 @@ import { createQuizRouter } from './routes/quiz.js';
 import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createChatRouter } from './routes/chat.js';
 import { createStatsRouter } from './routes/stats.js';
+import { createMapsRouter, uploadsStatic } from './routes/maps.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -53,16 +54,21 @@ export function createApp({ pool, mailer } = {}) {
   // Stats before live: live.js guards all /:slug paths with requireAuth, and
   // stats has its own admin-only guard (task 10).
   app.use('/api/events', createStatsRouter(db));
+  // Maps before live: live.js guards all /:slug paths with requireAuth (task 09).
+  app.use('/api/events', createMapsRouter(db));
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createAdminEventsRouter(db));
   app.use('/api/admin/ai', createAdminAiRouter(db));
+  app.use('/uploads', uploadsStatic());
 
   app.use(express.static(publicDir));
 
   // JSON error handler so API failures never return an HTML error page.
+  // Known (4xx) errors keep their status; anything else is a 500.
   app.use((err, req, res, _next) => {
-    console.error('[evvy] request failed:', err.message);
-    res.status(500).json({ error: 'internal_error' });
+    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (status === 500) console.error('[evvy] request failed:', err.message);
+    res.status(status).json({ error: status === 500 ? 'internal_error' : 'bad_request' });
   });
 
   return app;

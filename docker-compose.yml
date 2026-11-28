@@ -13,6 +13,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      # Floor-plan images (task 09) survive rebuilds.
+      - uploads:/app/uploads
     restart: unless-stopped
 
   db:
@@ -42,3 +45,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

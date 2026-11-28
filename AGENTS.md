@@ -29,3 +29,10 @@ Read `.claude/PLAN.md` (section v3) for the product roadmap. Your current task i
 - Use `docker compose` with the ports from `.env` (APP_PORT, DB_PORT, MAIL_PORT, MAIL_SMTP_PORT); never assume 8080 in tests/scripts — use `${APP_PORT:-8080}`.
 - Docker builds can be slow when other tasks build in parallel. Build with `timeout 900 docker compose build app` and then `docker compose up -d`; if your shell tool has a time limit, run the build in the background, wait, and check again. A timed-out build is NOT a reason to stop — retry, and only finish once the acceptance criteria were actually run.
 - Known issue: `server/routes/live.js` guards all `/api/events/:slug/*` with requireAuth. Mount any new `/api/events` router BEFORE `createLiveRouter` in server/app.js (until the fix-up task narrows that guard).
+
+## Rules for tasks 13-27 (user stories, see .claude/USER_STORIES.md)
+- UI only with `public/css/evvy.css` (design "Signal"); phone-first, 44px targets, light/dark. Attendee mode and organizer/staff mode are separate pages over one DB.
+- New UI strings EN/SK/DE in `public/js/i18n/<feature>.js`; import it with ONE line where needed — do not rewrite `public/js/i18n.js`.
+- Do not edit `public/hub.html` (task 27 links everything). Do not edit other tasks' route files.
+- One test file `server/test/<feature>.test.js` per task. The live.js guard is already narrowed, but still mount new routers with one line each in server/app.js.
+- Stories that can't be real in a PoC are mocked and clearly labelled in UI and README (as the task file says).

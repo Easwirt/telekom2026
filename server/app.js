@@ -9,6 +9,8 @@ import { createUsersRouter } from './routes/users.js';
 import { createEventsRouter } from './routes/events.js';
 import { createCheckinRouter } from './routes/checkin.js';
 import { createLiveRouter } from './routes/live.js';
+import { createQuizRouter } from './routes/quiz.js';
+import { createChatRouter } from './routes/chat.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -36,6 +38,12 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
   app.use('/api/events', createCheckinRouter(db, { mailer }));
+  // Quiz/chat before live: live.js guards ALL /:slug paths with requireAuth,
+  // while quizzes/active, results, leaderboard and the big-screen reads must
+  // stay public. Both routers here are path-scoped, so live still sees
+  // everything they do not handle.
+  app.use('/api/events', createQuizRouter(db));
+  app.use('/api/events', createChatRouter(db));
   app.use('/api/events', createLiveRouter(db));
 
   app.use(express.static(publicDir));

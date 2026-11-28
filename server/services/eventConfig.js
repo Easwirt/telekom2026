@@ -113,7 +113,7 @@ async function importEventConfigTx(client, config, { slug, status = 'draft' } = 
   const announcements = Array.isArray(config.announcements) ? config.announcements : [];
   for (const [ordinal, announcement] of announcements.entries()) {
     await client.query(
-      `insert into announcements (event_id, ordinal, "at", "text") values ($1, $2, $3, $4)`,
+      `insert into config_announcements (event_id, ordinal, "at", "text") values ($1, $2, $3, $4)`,
       [eventId, ordinal, announcement.at ?? '', announcement.text ?? '']
     );
   }
@@ -165,7 +165,7 @@ export async function getEventConfig(pool, slugOrId) {
     pool.query('select * from rooms where event_id = $1 order by ordinal', [eventRow.id]),
     pool.query('select * from speakers where event_id = $1 order by ordinal', [eventRow.id]),
     pool.query('select * from sessions where event_id = $1 order by ordinal', [eventRow.id]),
-    pool.query('select * from announcements where event_id = $1 order by ordinal', [eventRow.id]),
+    pool.query('select * from config_announcements where event_id = $1 order by ordinal', [eventRow.id]),
     pool.query('select * from people where event_id = $1 order by ordinal', [eventRow.id]),
   ]);
   const raw = eventRow.config ?? {};

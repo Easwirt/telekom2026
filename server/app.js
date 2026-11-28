@@ -8,6 +8,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { createUsersRouter } from './routes/users.js';
 import { createEventsRouter } from './routes/events.js';
 import { createCheckinRouter } from './routes/checkin.js';
+import { createLiveRouter } from './routes/live.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -35,6 +36,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
   app.use('/api/events', createCheckinRouter(db, { mailer }));
+  app.use('/api/events', createLiveRouter(db));
 
   app.use(express.static(publicDir));
 

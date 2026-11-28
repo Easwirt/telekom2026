@@ -44,7 +44,7 @@ test('importEventConfig/getEventConfig round trip deep-equals public/event.js', 
          (select count(*) from rooms where event_id = $1) as rooms,
          (select count(*) from speakers where event_id = $1) as speakers,
          (select count(*) from sessions where event_id = $1) as sessions,
-         (select count(*) from announcements where event_id = $1) as announcements,
+         (select count(*) from config_announcements where event_id = $1) as announcements,
          (select count(*) from people where event_id = $1) as people`,
       [imported.id]
     );

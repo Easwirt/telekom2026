@@ -3,6 +3,7 @@ import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { seedFromEventFile } from './seed.js';
 import { createApp } from './app.js';
+import { attachWs } from './ws.js';
 
 try {
   const pool = createPool(config.databaseUrl);
@@ -16,6 +17,7 @@ try {
   const server = app.listen(config.port, () => {
     console.log(`[evvy] listening on http://0.0.0.0:${config.port}`);
   });
+  attachWs(server, { pool });
 
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {

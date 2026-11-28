@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evvy — Hub</title>
+<meta name="theme-color" content="#16161D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="page">
+  <header class="pagehead">
+    <div class="brand"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></div>
+    <button class="hbtn" data-setlang="en">EN</button>
+    <button class="hbtn" data-setlang="sk">SK</button>
+    <button class="hbtn" data-setlang="de">DE</button>
+  </header>
+  <main>
+    <h2 data-i18n="hubTitle">Evvy hub</h2>
+    <p class="muted" data-i18n="hubHint">One link for everything at the event.</p>
+
+    <a class="hublink" href="/">
+      <span data-i18n="openApp">Open app</span>
+      <span aria-hidden="true">→</span>
+    </a>
+    <a class="hublink" href="/register.html">Registration<span class="sub">register.html</span></a>
+    <a class="hublink" href="/scan.html">Check-in scanner<span class="sub">scan.html</span></a>
+    <a class="hublink" href="/live.html">Live session<span class="sub">live.html</span></a>
+    <a class="hublink" href="/play.html">Quiz<span class="sub">play.html</span></a>
+    <a class="hublink" href="/bigscreen.html">Big screen<span class="sub">bigscreen.html</span></a>
+    <a class="hublink" href="/chat.html">Chat<span class="sub">chat.html</span></a>
+    <a class="hublink" href="/assistant.html">Assistant<span class="sub">assistant.html</span></a>
+    <a class="hublink" href="/map.html">Map<span class="sub">map.html</span></a>
+    <a class="hublink" href="/stats.html">Stats<span class="sub">stats.html</span></a>
+    <a class="hublink" href="/admin.html"><span data-i18n="admin">Admin</span><span class="sub">admin.html</span></a>
+  </main>
+</div>
+<script type="module">
+  import { applyI18n, storedLang } from '/js/i18n.js';
+  applyI18n(storedLang());
+</script>
+</body>
+</html>

@@ -10,13 +10,14 @@
   "scripts": {
     "start": "node server/index.js",
     "migrate": "node server/migrate.js",
-    "test": "node --test \"server/test/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"server/test/*.test.js\""
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
     "express": "^5.1.0",
     "nodemailer": "^10.6.1",
     "pg": "^8.16.0",
+    "qrcode": "^1.5.4",
     "ws": "^8.18.0"
   }
 }

@@ -4,38 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evvy — Hub</title>
-<meta name="theme-color" content="#16161D">
+<meta name="theme-color" content="#14141B">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="/css/evvy.css">
 </head>
 <body>
 <div class="page">
   <header class="pagehead">
-    <div class="brand"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></div>
-    <button class="hbtn" data-setlang="en">EN</button>
-    <button class="hbtn" data-setlang="sk">SK</button>
-    <button class="hbtn" data-setlang="de">DE</button>
+    <a class="brand" href="/hub.html" aria-label="Evvy hub"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></a>
+    <div class="actions" role="group" aria-label="Language">
+      <button class="hbtn" data-setlang="en">EN</button>
+      <button class="hbtn" data-setlang="sk">SK</button>
+      <button class="hbtn" data-setlang="de">DE</button>
+    </div>
   </header>
   <main>
-    <h2 data-i18n="hubTitle">Evvy hub</h2>
+    <h1 data-i18n="hubTitle">Evvy hub</h1>
     <p class="muted" data-i18n="hubHint">One link for everything at the event.</p>
 
-    <a class="hublink" href="/">
+    <a class="hublink primary" href="/">
       <span data-i18n="openApp">Open app</span>
       <span aria-hidden="true">→</span>
     </a>
-    <a class="hublink" href="/register.html">Registration<span class="sub">register.html</span></a>
-    <a class="hublink" href="/scan.html">Check-in scanner<span class="sub">scan.html</span></a>
-    <a class="hublink" href="/live.html">Live session<span class="sub">live.html</span></a>
-    <a class="hublink" href="/play.html">Quiz<span class="sub">play.html</span></a>
-    <a class="hublink" href="/bigscreen.html">Big screen<span class="sub">bigscreen.html</span></a>
-    <a class="hublink" href="/chat.html">Chat<span class="sub">chat.html</span></a>
-    <a class="hublink" href="/assistant.html">Assistant<span class="sub">assistant.html</span></a>
-    <a class="hublink" href="/ai-admin.html">AI admin<span class="sub">ai-admin.html</span></a>
-    <a class="hublink" href="/map.html">Map<span class="sub">map.html</span></a>
-    <a class="hublink" href="/stats.html">Stats<span class="sub">stats.html</span></a>
-    <a class="hublink" href="/admin.html"><span data-i18n="admin">Admin</span><span class="sub">admin.html</span></a>
+
+    <h3>Attendees</h3>
+    <div class="hubgrid">
+      <a class="hublink" href="/register.html"><span>Registration<span class="sub">Ticket + QR code</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/live.html"><span>Live session<span class="sub">Q&amp;A, reactions, announcements</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/play.html"><span>Quiz<span class="sub">Live quiz and polls</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/chat.html"><span>Chat<span class="sub">Event channels</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/assistant.html"><span>Assistant<span class="sub">Ask the event AI</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/map.html"><span>Map<span class="sub">Floor plan and rooms</span></span><span aria-hidden="true">→</span></a>
+    </div>
+
+    <h3>Staff</h3>
+    <div class="hubgrid">
+      <a class="hublink" href="/scan.html"><span>Check-in scanner<span class="sub">Scan attendee tickets</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/bigscreen.html"><span>Big screen<span class="sub">Projector view for quiz results</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/stats.html"><span>Stats<span class="sub">Check-ins and engagement</span></span><span aria-hidden="true">→</span></a>
+    </div>
+
+    <h3>Organisers</h3>
+    <div class="hubgrid">
+      <a class="hublink" href="/admin.html"><span><span data-i18n="admin">Admin</span><span class="sub">Events and config</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/ai-admin.html"><span>AI admin<span class="sub">Draft agendas, quizzes, pages</span></span><span aria-hidden="true">→</span></a>
+    </div>
   </main>
 </div>
 <script type="module">

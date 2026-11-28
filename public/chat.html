@@ -4,28 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evvy Chat</title>
-<meta name="theme-color" content="#16161D">
+<meta name="theme-color" content="#14141B">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/styles.css">
-<style>
-  .status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
-  .status .dot{background:var(--ok)}
-  .status.off .dot{background:var(--warn);animation:none}
-  .channels{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-  .channels::-webkit-scrollbar{display:none}
-  .channel{flex:0 0 auto;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;min-height:40px;font-weight:600;font-size:13px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .channel.on{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
-  .msgs{flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:4px 2px;min-height:40vh}
-  .msg{display:flex;flex-direction:column;gap:2px;max-width:85%}
-  .msg .bubble{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:14px;word-wrap:break-word;white-space:pre-wrap}
-  .msg.me{align-self:flex-end;align-items:flex-end}
-  .msg.me .bubble{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
-  .msg time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;padding:0 4px}
-  .composer{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:8px 0 4px}
-  .composer textarea{flex:1;min-height:44px;max-height:120px;resize:none}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/evvy.css">
 </head>
 <body>
 <div class="shell">
@@ -40,7 +26,7 @@
     <div class="top-row">
       <span class="status off" id="status"><span class="dot"></span><span id="status-text">…</span></span>
       <label class="small" for="lang" data-i18n="lang">Language</label>
-      <select id="lang" style="width:auto;min-height:44px">
+      <select id="lang">
         <option value="en">EN</option>
         <option value="sk">SK</option>
         <option value="de">DE</option>
@@ -48,7 +34,7 @@
     </div>
   </header>
 
-  <main id="main" style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;padding-bottom:10px">
+  <main id="main" class="fill-col">
     <button class="btn block primary" id="install-btn" data-i18n="install" hidden>Install app</button>
 
     <section class="card" id="signed-out" hidden>
@@ -57,7 +43,7 @@
       <a class="btn primary block" href="/" data-i18n="openHub">Open Evvy hub</a>
     </section>
 
-    <section id="chat-ui" hidden style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">
+    <section id="chat-ui" class="fill-col" hidden>
       <nav class="channels" id="channels" aria-label="Channels"></nav>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <form class="composer" id="composer">

@@ -1,10 +1,10 @@
 // Evvy service worker (task 06). Cache-first for the static app shell,
 // network-first for /api (falls back to the cached copy, then a tiny offline
 // JSON body). WebSocket traffic (/ws) is untouched — it never reaches fetch.
-const VERSION = 'evvy-v1';
+const VERSION = 'evvy-v2';
 const SHELL = [
   '/live.html',
-  '/styles.css',
+  '/css/evvy.css',
   '/js/live.js',
   '/js/pwa.js',
   '/manifest.webmanifest',

@@ -6,52 +6,20 @@
 <title>Evvy Big Screen</title>
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
-<style>
-  :root{
-    --bg:#0E0E13; --card:#1A1A22; --ink:#F2F2F6; --ink2:#D0D0DA; --muted:#A3A3B1;
-    --line:#2C2C37; --soft:#24242E; --accent:#E20074; --ok:#3CCB95; --bad:#FF7B72;
-    --font:Inter,system-ui,sans-serif; --disp:'Space Grotesk',Inter,sans-serif;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font)}
-  body{display:flex;flex-direction:column;padding:3vmin 4vmin;gap:2.4vmin;overflow:hidden}
-  header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex:0 0 auto}
-  .eyebrow{font-size:clamp(12px,1.6vmin,18px);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
-  h1{font-family:var(--disp);font-size:clamp(20px,3.4vmin,40px);margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .badge{font-size:clamp(12px,1.8vmin,20px);color:var(--muted);font-weight:600;white-space:nowrap}
-  main{flex:1;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:3vmin;min-height:0}
-  @media (max-width:760px){ main{grid-template-columns:1fr;grid-template-rows:auto auto} }
-  .panel{background:var(--card);border:1px solid var(--line);border-radius:2.4vmin;padding:3vmin;display:flex;flex-direction:column;gap:2vmin;min-height:0}
-  #question{font-family:var(--disp);font-weight:700;font-size:clamp(22px,4.6vmin,56px);line-height:1.15;margin:0}
-  #subtitle{color:var(--muted);font-size:clamp(13px,1.8vmin,20px);font-weight:600;margin:0}
-  .bars{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2vmin;min-height:0}
-  .bar{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:1.6vmin;row-gap:.6vmin}
-  .bar .key{width:clamp(30px,4.4vmin,52px);height:clamp(30px,4.4vmin,52px);border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(13px,2vmin,22px)}
-  .bar.right .key{background:var(--ok);color:#0E0E13}
-  .bar .label{font-size:clamp(14px,2.2vmin,26px);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bar .count{font-size:clamp(13px,2vmin,22px);color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
-  .bar .track{grid-column:2 / 4;height:clamp(8px,1.4vmin,16px);border-radius:99px;background:var(--soft);overflow:hidden}
-  .bar .fill{height:100%;width:0%;border-radius:99px;background:var(--accent);transition:width .6s ease}
-  .bar.right .fill{background:var(--ok)}
-  h2{font-family:var(--disp);font-size:clamp(15px,2.2vmin,26px);margin:0;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-  #board{flex:1;display:flex;flex-direction:column;gap:1.2vmin;overflow:hidden;min-height:0}
-  .entry{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:1.4vmin;padding:1vmin 1.4vmin;border-radius:1.4vmin;background:var(--soft)}
-  .entry .pos{font-family:var(--disp);font-weight:800;font-size:clamp(14px,2.2vmin,24px);width:4.5vmin;text-align:center;color:var(--muted)}
-  .entry.top .pos{color:var(--accent)}
-  .entry .name{font-size:clamp(14px,2.2vmin,24px);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .entry .score{font-size:clamp(14px,2.2vmin,24px);font-weight:800;font-variant-numeric:tabular-nums}
-  .entry .pts{font-size:clamp(10px,1.5vmin,16px);color:var(--muted);font-weight:600}
-  #center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;text-align:center;min-height:0}
-  #center .art{font-size:clamp(48px,12vmin,140px);line-height:1}
-  #center p{color:var(--muted);font-size:clamp(16px,2.6vmin,30px);margin:0;max-width:36ch}
-  footer{flex:0 0 auto;display:flex;justify-content:space-between;color:var(--muted);font-size:clamp(11px,1.5vmin,16px);font-weight:600}
-</style>
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/evvy.css">
 </head>
-<body>
+<body class="bigscreen">
 <header>
-  <div>
-    <div class="eyebrow">Evvy</div>
-    <h1 id="event-name">Evvy Big Screen</h1>
+  <div class="bs-brand">
+    <span class="logo" aria-hidden="true">E</span>
+    <div style="min-width:0">
+      <div class="eyebrow">Evvy · Live</div>
+      <h1 id="event-name">Evvy Big Screen</h1>
+    </div>
   </div>
   <span class="badge" id="quiz-badge"></span>
 </header>
@@ -59,10 +27,10 @@
 <main>
   <section class="panel">
     <div id="center">
-      <div class="art" aria-hidden="true">📺</div>
+      <div class="art" aria-hidden="true"><svg width="50%" height="50%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
       <p id="center-text">Waiting for the host to start a question…</p>
     </div>
-    <div id="live" hidden style="display:flex;flex-direction:column;gap:2vmin;flex:1;min-height:0">
+    <div id="live" hidden>
       <p id="subtitle"></p>
       <p id="question"></p>
       <div class="bars" id="bars"></div>

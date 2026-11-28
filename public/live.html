@@ -4,33 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evvy Live</title>
-<meta name="theme-color" content="#16161D">
+<meta name="theme-color" content="#14141B">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/styles.css">
-<style>
-  .status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
-  .status .dot{background:var(--ok)}
-  .status.off .dot{background:var(--warn);animation:none}
-  .ann{border-left:4px solid var(--accent);padding:10px 12px;background:var(--soft);border-radius:0 12px 12px 0;display:flex;flex-direction:column;gap:2px}
-  .ann b{font-size:14px}
-  .ann span{font-size:14px;color:var(--ink2)}
-  .ann time,.q time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .ask{display:flex;gap:8px;align-items:flex-end}
-  .ask textarea{min-height:44px;flex:1;resize:none}
-  .reacts{display:flex;gap:8px;flex-wrap:wrap}
-  .react{min-width:52px;min-height:44px;font-size:22px;border-radius:12px;border:1px solid var(--line);background:var(--card);line-height:1}
-  .react:active{transform:scale(.92)}
-  .q .vote{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:48px;min-height:48px}
-  .q .vote small{font-size:10px;font-weight:600}
-  .qa{display:flex;flex-direction:column}
-  .float{position:fixed;font-size:28px;pointer-events:none;z-index:40;animation:floatUp 1.4s ease-out forwards}
-  @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-120px) scale(1.6)}}
-  .toasts{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:45;width:calc(100% - 32px);max-width:488px}
-  .toasts .toast{position:static;transform:none;display:flex;flex-direction:column;gap:2px}
-  .toasts .toast b{font-size:14px}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/evvy.css">
 </head>
 <body>
 <div class="shell">
@@ -45,7 +26,7 @@
     <div class="top-row">
       <span class="status off" id="status"><span class="dot"></span><span id="status-text">…</span></span>
       <label class="small" for="lang" data-i18n="lang">Language</label>
-      <select id="lang" style="width:auto;min-height:44px">
+      <select id="lang">
         <option value="en">EN</option>
         <option value="sk">SK</option>
         <option value="de">DE</option>
@@ -62,7 +43,7 @@
       <a class="btn primary block" href="/" data-i18n="openHub">Open Evvy hub</a>
     </section>
 
-    <section id="live-ui" hidden style="display:flex;flex-direction:column;gap:14px">
+    <section id="live-ui" class="fill-col" hidden>
       <section class="card">
         <h3 data-i18n="announce">Announcements</h3>
         <div id="announcements" class="stack"></div>

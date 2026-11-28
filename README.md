@@ -84,7 +84,8 @@ public/               – the whole frontend, served statically by Express
   index.html          – app shell (loads js/main.js)
   hub.html            – launcher page linking every feature PoC
   admin.html          – admin event editor (list, create, JSON config, publish)
-  styles.css          – theme tokens (light and dark), Evvy branding, layout
+  css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
+  styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample
   js/                 – ES modules: main.js (boot + views), api.js, auth.js, i18n.js, admin.js
 ```

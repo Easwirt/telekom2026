@@ -102,7 +102,7 @@ async function renderLogin() {
         <div class="phase">${esc(T('welcome'))}</div>
       </header>
       <main id="main">
-        ${invalid ? `<div class="card" style="border-color:var(--warn)"><span class="small">${esc(T('loginError'))}</span></div>` : ''}
+        ${invalid ? `<div class="card warn"><span class="small">${esc(T('loginError'))}</span></div>` : ''}
         <div class="card login">
           <h2 style="margin:0">${esc(T('loginTitle'))}</h2>
           <p class="muted">${esc(T('loginHint'))}</p>
@@ -229,7 +229,7 @@ function viewHome() {
       <span class="small">${esc(room(all[0].room).name)} · ${all[0].start}</span>
     </div>
     <h2>${T('planDay')}</h2>
-    ${clashes.length ? `<div class="card" style="border-color:var(--warn)"><strong>${T('conflict')}…</strong><p class="small">${clashes.map((s) => esc(s.title)).join(' / ')} — ${S.lang === 'en' ? 'keep one, we will remind you at the right time.' : S.lang === 'sk' ? 'nechajte jednu, pripomenieme vám ju.' : 'behalten Sie eine.'}</p></div>` : ''}
+    ${clashes.length ? `<div class="card warn"><strong>${T('conflict')}…</strong><p class="small">${clashes.map((s) => esc(s.title)).join(' / ')} — ${S.lang === 'en' ? 'keep one, we will remind you at the right time.' : S.lang === 'sk' ? 'nechajte jednu, pripomenieme vám ju.' : 'behalten Sie eine.'}</p></div>` : ''}
     <div class="stack">${all.map((s) => sessionItem(s)).join('')}</div>
     <button class="btn primary block" data-act="ics">${T('ics')}</button>
     ${practical()}`;
@@ -244,7 +244,7 @@ function viewHome() {
     ${live.length ? live.map((s) => {
       const o = occupancy(s); const pct = Math.round(((now() - s.s) / (s.e - s.s)) * 100);
       const mine = S.saved.includes(s.id);
-      return `<button class="item" style="border:2px solid ${mine ? 'var(--accent)' : 'var(--line)'}" data-act="open" data-id="${s.id}">
+      return `<button class="item ${mine ? 'now' : ''}" data-act="open" data-id="${s.id}">
         <span class="row between"><span class="live">● LIVE · ${s.e - now()} ${T('minLeft')}</span><span class="muted">${s.start}–${s.end}</span></span>
         <span class="big">${esc(s.title)}</span>
         <span class="muted">${esc(room(s.room).name)} ${mine ? '· ★ ' + T('mine') : ''}</span>
@@ -252,7 +252,7 @@ function viewHome() {
         <span class="meter"><span>${T('crowd')}</span><span class="bar"><span style="width:${Math.round(o * 100)}%;background:var(--ink2)"></span></span><span class="tag ${crowdTag(o)}">${crowdLabel(o)}</span></span>
       </button>`;
     }).join('') : `<div class="card"><p>${T('nothing')}</p></div>`}
-    ${tip ? `<div class="card dark"><span class="small" style="color:#C9C9D3;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${T('suggest')}</span><p>${tip.text}</p>${tip.btn || ''}</div>` : ''}
+    ${tip ? `<div class="card dark"><span class="eyebrow">${T('suggest')}</span><p>${tip.text}</p>${tip.btn || ''}</div>` : ''}
     <h3>${T('next')}</h3>
     <div class="stack">${next.map((s) => sessionItem(s, { crowd: true })).join('') || `<p class="muted">—</p>`}</div>
     ${practical()}`;
@@ -431,7 +431,7 @@ function viewMe() {
       <span class="avatar">${esc(p.name.split(' ').map((x) => x[0]).join(''))}</span>
       <span style="flex:1;min-width:0"><strong>${esc(p.name)}</strong> <span class="muted">· ${esc(p.from ?? '')}</span><br><span class="muted">${esc(p.role ?? '')} · ${p.m.map(esc).join(', ')} · ${p.langs.join('/').toUpperCase()}</span></span>
       <button class="btn" data-act="meet" data-v="${esc(p.name)}">${S.lang === 'en' ? 'Say hi' : S.lang === 'sk' ? 'Pozdraviť' : 'Hallo'}</button></div>`).join('') || `<p class="muted">—</p>`}
-    ${lunch ? `<div class="card dark"><span class="small" style="color:#C9C9D3">${T('meetAt')}</span><p>${esc(lunch.title)} · ${lunch.start} · ${esc(room(lunch.room).name)} — ${S.lang === 'en' ? 'table 4, "AI & Cloud" sign' : S.lang === 'sk' ? 'stôl 4, tabuľa „AI & Cloud“' : 'Tisch 4'}</p></div>` : ''}
+    ${lunch ? `<div class="card dark"><span class="eyebrow">${T('meetAt')}</span><p>${esc(lunch.title)} · ${lunch.start} · ${esc(room(lunch.room).name)} — ${S.lang === 'en' ? 'table 4, "AI & Cloud" sign' : S.lang === 'sk' ? 'stôl 4, tabuľa „AI & Cloud“' : 'Tisch 4'}</p></div>` : ''}
     ${phase() === 'after' ? viewRecap() : ''}`;
 }
 function viewRecapMini() {
@@ -457,12 +457,12 @@ function viewDetail() {
   const rx = S.reactions[s.id] || { clap: 0, idea: 0, q: 0 };
   const o = occupancy(s);
   return `<div class="overlay" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s.title)}" data-stop>
-    <div class="row between"><span class="muted">${s.start}–${s.end} · ${esc(r.name)}</span><button class="btn" data-act="close" aria-label="Close">✕</button></div>
+    <div class="row between"><span class="muted">${s.start}–${s.end} · ${esc(r.name)}</span><button class="btn icon ghost" data-act="close" aria-label="Close">✕</button></div>
     <h2 style="margin:0">${esc(s.title)}</h2>
     <div class="row wrap" style="gap:6px">${live ? '<span class="tag acc">LIVE</span>' : ''}${s.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${o ? `<span class="tag ${crowdTag(o)}">${crowdLabel(o)} ${Math.round(o * 100)}%</span>` : ''}</div>
     <p class="small">${esc(s.desc ?? '')}</p>
     ${s.speakers.map((id) => { const p = CFG.speakers.find((x) => x.id === id) || {}; return `<div class="card" style="flex-direction:row;align-items:center;padding:12px"><span class="avatar">${esc((p.name || '?').replace(/[^A-Za-z]/g, '').slice(0, 2))}</span><span><strong>${esc(p.name ?? '?')}</strong><br><span class="muted">${esc(p.role ?? '')} · ${esc((p.lang || 'en').toUpperCase())}</span></span></div>`; }).join('')}
-    ${cf.length ? `<div class="card" style="border-color:var(--warn)"><span class="small"><strong>${T('conflict')}:</strong> ${cf.map((c) => esc(c.title)).join(', ')}</span></div>` : ''}
+    ${cf.length ? `<div class="card warn"><span class="small"><strong>${T('conflict')}:</strong> ${cf.map((c) => esc(c.title)).join(', ')}</span></div>` : ''}
     <div class="grid2">
       <button class="btn ${saved ? '' : 'primary'}" data-act="save" data-id="${s.id}">${saved ? '★ ' + T('remove') : '☆ ' + T('add')}</button>
       <button class="btn" data-act="route" data-id="${s.room}">${T('route')}</button>
@@ -490,7 +490,7 @@ function viewOrganizer() {
   const all = sessions();
   const stats = all.map((s) => ({ s, saves: Math.round(40 + score(s) * 30 + (S.saved.includes(s.id) ? 1 : 0) + s.id.length * 9), o: occupancy(s) }));
   return `<div class="overlay" data-act="orgclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="Organizer" data-stop>
-    <div class="row between"><h2 style="margin:0">${T('organizer')}</h2><button class="btn" data-act="orgclose" aria-label="Close">✕</button></div>
+    <div class="row between"><h2 style="margin:0">${T('organizer')}</h2><button class="btn icon ghost" data-act="orgclose" aria-label="Close">✕</button></div>
     <div class="card"><strong>${S.lang === 'en' ? 'Live dashboard' : 'Dashboard'}</strong>
       ${stats.map((x) => `<div class="meter"><span style="width:120px" class="small">${esc(x.s.title)}</span><span class="bar"><span style="width:${Math.min(100, x.saves / 2)}%"></span></span><span class="small">${x.saves} ★</span></div>`).join('')}
       <span class="muted">${S.lang === 'en' ? 'Interest from personal agendas → move a breakout to a bigger room before it overflows.' : 'Záujem podľa osobných programov.'}</span></div>
@@ -504,10 +504,24 @@ function viewOrganizer() {
   </div></div>`;
 }
 
+// ---------- accent (event config) ----------
+// Sets --accent and picks a readable --onAccent (white or ink) for it, so any
+// configured brand colour keeps primary buttons / LIVE tags at WCAG AA.
+function applyAccent(hex) {
+  const root = document.documentElement.style;
+  root.setProperty('--accent', hex);
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return;
+  const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const n = parseInt(m[1], 16);
+  const L = 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255);
+  root.setProperty('--onAccent', (1.05 / (L + 0.05)) >= 4.5 ? '#FFFFFF' : '#14141B');
+}
+
 // ---------- render ----------
 function render() {
   document.documentElement.lang = S.lang;
-  document.documentElement.style.setProperty('--accent', CFG.event.accent || '#E20074');
+  applyAccent(CFG.event.accent || '#E20074');
   const views = { home: viewHome, agenda: viewAgenda, map: viewMap, ask: viewAsk, me: viewMe };
   const focusId = document.activeElement && document.activeElement.id;
   const scrollY = window.scrollY;

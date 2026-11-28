@@ -4,36 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evvy — Map</title>
-<meta name="theme-color" content="#16161D">
+<meta name="theme-color" content="#14141B">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css">
-<style>
-  .mapwrap{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--soft)}
-  .mapwrap.draw{touch-action:none}
-  .mapwrap img,.mapwrap svg{display:block;width:100%;height:auto}
-  .mapwrap svg{position:absolute;inset:0}
-  .maproom rect{fill:var(--accent);fill-opacity:.28;stroke:var(--accent);stroke-width:2px}
-  .maproom text{fill:var(--accent);font-weight:700}
-  .maproom.tapped rect{fill-opacity:.6}
-  .drawbox{fill:var(--accent);fill-opacity:.2;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4}
-  .roomlist{display:flex;flex-direction:column;gap:8px}
-  .roomrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-  .roomrow strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .iconbtn{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-weight:700;color:var(--warn)}
-  .hidden{display:none}
-</style>
+<link rel="stylesheet" href="/css/evvy.css">
 </head>
 <body>
-<div class="shell">
-  <header class="top">
-    <div class="top-row">
-      <div>
-        <div class="eyebrow">Evvy</div>
-        <div class="title" id="pageTitle">Map</div>
-      </div>
-      <button class="hbtn" id="langBtn" aria-label="Change language">EN</button>
-    </div>
+<div class="page">
+  <header class="pagehead">
+    <a class="brand" href="/hub.html" aria-label="Evvy hub"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></a>
+    <span class="pagetitle" id="pageTitle">Map</span>
+    <div class="actions"><button class="hbtn" id="langBtn" aria-label="Change language">EN</button></div>
   </header>
   <main id="main"><p class="muted" id="status">Loading…</p></main>
 </div>

@@ -4,24 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evvy — Page</title>
-<meta name="theme-color" content="#16161D">
+<meta name="theme-color" content="#14141B">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-<style>
-  .blocks img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
-  .blocks ul{padding-left:20px;display:grid;gap:6px}
-  .blocks .btn{margin-top:4px;display:inline-flex}
-</style>
+<link rel="stylesheet" href="/css/evvy.css">
 </head>
 <body data-page="block-page">
 <div class="page">
   <header class="pagehead">
-    <div class="brand"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></div>
-    <a href="/hub.html" id="hub-link">Hub</a>
+    <a class="brand" href="/hub.html" aria-label="Evvy hub"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></a>
+    
+    <div class="actions"><a href="/hub.html" id="hub-link">Hub</a></div>
   </header>
   <main id="page-root">
     <p class="muted">Loading…</p>

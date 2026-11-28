@@ -179,6 +179,11 @@ export function createMapsRouter(pool) {
       const filename = `map-${randomBytes(8).toString('hex')}${MIME_EXT.get(sniffed.mime)}`;
       await writeFile(join(dir, filename), req.file.buffer);
 
+      // The previous image path must be read BEFORE the upsert: afterwards
+      // the row already holds the new filename, so the old file would never
+      // be found and deleted.
+      const previous = await getMapRow(event.id);
+
       const { rows: [row] } = await pool.query(
         `insert into maps (event_id, image_path, width, height)
          values ($1, $2, $3, $4)
@@ -190,8 +195,7 @@ export function createMapsRouter(pool) {
       );
 
       // Best-effort cleanup of the replaced image (never the new one).
-      const previous = await getMapRow(event.id);
-      if (previous?.image_path && previous.image_path !== row.image_path) {
+      if (previous?.image_path && previous.image_path !== filename) {
         unlink(join(dir, basename(previous.image_path))).catch(() => {});
       }
 

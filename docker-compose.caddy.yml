@@ -1,0 +1,12 @@
+# Caddy profile add-on (tasks 03 + 10, fix-ups in task 11). Use it together
+# with the prod override when the Caddy proxy fronts the app:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     -f docker-compose.caddy.yml --profile caddy up -d
+#
+# The `!override` tag REPLACES the base app port mapping instead of merging
+# with it: with TLS termination in Caddy the app itself must be reachable on
+# localhost only, not from the internet.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8080}:8080"

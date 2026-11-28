@@ -3,7 +3,7 @@
 // attendee assistant, admin event draft, AI quizzes (stored via the task-07
 // tables/endpoints), AI pages with public reads, role enforcement and error
 // mapping.
-import { test, after } from 'node:test';
+import { test, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
@@ -203,9 +203,20 @@ const fake = createServer((req, res) => {
   });
 });
 await new Promise((resolve) => fake.listen(0, '127.0.0.1', resolve));
-process.env.LLM_BASE_URL = `http://127.0.0.1:${fake.address().port}`;
+const fakeLlmUrl = `http://127.0.0.1:${fake.address().port}`;
+process.env.LLM_BASE_URL = fakeLlmUrl;
 process.env.LLM_API_KEY = 'test-key';
 process.env.LLM_MODEL = 'fake-model';
+
+// The llm.js unit tests above stub globalThis.fetch and rewrite LLM_* env
+// vars. Reset both before every test so route tests below talk to the real
+// fetch (and the fake LLM server), not the last unit-test stub.
+beforeEach(() => {
+  globalThis.fetch = realFetch;
+  process.env.LLM_BASE_URL = fakeLlmUrl;
+  process.env.LLM_API_KEY = 'test-key';
+  process.env.LLM_MODEL = 'fake-model';
+});
 
 function jar() {
   return { cookie: '' };

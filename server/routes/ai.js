@@ -129,7 +129,13 @@ function pageMessages(eventName, prompt) {
   ];
 }
 
-// ---- LLM output normalizers (the model is untrusted input) ----------------
+// LLM output normalizers (the model is untrusted input) ----------------------
+// Button/image hrefs and srcs must never be executable URLs (javascript: …).
+
+// Only web, mail, in-page and same-origin targets are allowed.
+export const SAFE_HREF_RE = /^(?:https?:|mailto:|#|\/)/;
+// Image sources: web or same-origin/data URLs.
+const SAFE_SRC_RE = /^(?:https?:\/\/|\/|data:image\/)/;
 
 function normalizeQuizQuestions(rawQuestions) {
   if (!Array.isArray(rawQuestions)) return [];
@@ -153,7 +159,7 @@ function normalizeQuizQuestions(rawQuestions) {
   return clean;
 }
 
-function normalizeBlocks(rawBlocks) {
+export function normalizeBlocks(rawBlocks) {
   if (!Array.isArray(rawBlocks)) return [];
   const blocks = [];
   for (const raw of rawBlocks.slice(0, 60)) {
@@ -166,7 +172,7 @@ function normalizeBlocks(rawBlocks) {
       if (text) blocks.push({ type: 'text', text });
     } else if (raw.type === 'image') {
       const src = str(raw.src, 1000);
-      if (/^(https?:\/\/|\/|data:image\/)/.test(src)) {
+      if (SAFE_SRC_RE.test(src)) {
         blocks.push({ type: 'image', src, alt: str(raw.alt, 300) });
       }
     } else if (raw.type === 'list') {
@@ -178,7 +184,7 @@ function normalizeBlocks(rawBlocks) {
     } else if (raw.type === 'button') {
       const label = str(raw.label, 100);
       const href = str(raw.href, 1000);
-      if (label && href) blocks.push({ type: 'button', label, href });
+      if (label && href && SAFE_HREF_RE.test(href)) blocks.push({ type: 'button', label, href });
     }
   }
   return blocks;
@@ -305,7 +311,7 @@ export function createAiEventsRouter(pool) {
   });
 
   // AI quiz questions -> a real task-07 quiz (draft state), same tables.
-  router.post('/:slug/quizzes/ai', requireRole('admin'), loadEvent, async (req, res, next) => {
+  router.post('/:slug/quizzes/ai', requireRole('admin', 'staff'), loadEvent, async (req, res, next) => {
     try {
       const topic = str(req.body?.topic, 200);
       if (topic.length < 1) return res.status(400).json({ error: 'invalid_topic' });
@@ -365,7 +371,7 @@ export function createAiEventsRouter(pool) {
   });
 
   // AI page builder: stores a block page and returns it (with its slug).
-  router.post('/:slug/pages/ai', requireRole('admin'), loadEvent, async (req, res, next) => {
+  router.post('/:slug/pages/ai', requireRole('admin', 'staff'), loadEvent, async (req, res, next) => {
     try {
       const prompt = str(req.body?.prompt, 1000);
       if (prompt.length < 1) return res.status(400).json({ error: 'invalid_prompt' });
@@ -409,12 +415,12 @@ export function createAiEventsRouter(pool) {
   return router;
 }
 
-// Admin-only AI helpers mounted at /api/admin/ai. Nothing is saved here:
+// Admin/staff AI helpers mounted at /api/admin/ai. Nothing is saved here:
 // the draft config is returned for review and can be applied through the
 // task-04 PUT /api/admin/events/:slug/config.
 export function createAdminAiRouter(pool) {
   const router = Router();
-  router.use(requireRole('admin'));
+  router.use(requireRole('admin', 'staff'));
 
   router.post('/event-draft', async (req, res, next) => {
     try {

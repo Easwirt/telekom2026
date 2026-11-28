@@ -97,7 +97,10 @@ export async function eventStats(pool, eventId) {
 }
 
 function csvEscape(value) {
-  const s = String(value ?? '');
+  let s = String(value ?? '');
+  // Formula-injection guard: a cell starting with = + - @ would execute as a
+  // formula in spreadsheets — neutralize it with a leading apostrophe.
+  if (/^[=+\-@]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 

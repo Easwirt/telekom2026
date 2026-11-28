@@ -2,6 +2,7 @@ FROM node:24-alpine
 
 ENV NODE_ENV=production
 ENV PORT=8080
+ENV UPLOAD_DIR=/app/uploads
 
 WORKDIR /app
 
@@ -10,6 +11,10 @@ RUN npm ci --omit=dev
 
 COPY server ./server
 COPY public ./public
+
+# Floor-plan upload volume; owned by the runtime user so named volumes start
+# writable (docker copies image dir ownership on first mount).
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 
 EXPOSE 8080
 

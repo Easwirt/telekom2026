@@ -10,6 +10,7 @@ import { createEventsRouter } from './routes/events.js';
 import { createCheckinRouter } from './routes/checkin.js';
 import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
+import { createMapsRouter, uploadsStatic } from './routes/maps.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -37,15 +38,21 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
   app.use('/api/events', createCheckinRouter(db, { mailer }));
+  // Maps must come before the live router, whose `/:slug` catch-all would
+  // otherwise swallow the anonymous map endpoints with a 401.
+  app.use('/api/events', createMapsRouter(db));
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createAdminEventsRouter(db));
+  app.use('/uploads', uploadsStatic());
 
   app.use(express.static(publicDir));
 
   // JSON error handler so API failures never return an HTML error page.
+  // Known (4xx) errors keep their status; anything else is a 500.
   app.use((err, req, res, _next) => {
-    console.error('[evvy] request failed:', err.message);
-    res.status(500).json({ error: 'internal_error' });
+    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (status === 500) console.error('[evvy] request failed:', err.message);
+    res.status(status).json({ error: status === 500 ? 'internal_error' : 'bad_request' });
   });
 
   return app;

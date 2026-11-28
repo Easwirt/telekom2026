@@ -1,16 +1,50 @@
-# Production override:
+# Production override (tasks 03 + 10):
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-# No Mailpit (point SMTP_HOST at a real relay via .env), stricter restart
-# policy, and the dev-login backdoor is force-disabled.
+# No Mailpit (point SMTP_HOST at a real relay via .env), restart policies,
+# healthchecks for app and db, named volumes (db in the base file, uploads
+# here), and the dev-login backdoor is force-disabled.
+#
+# Optional auto-HTTPS reverse proxy (reads $DOMAIN from .env):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile caddy up -d
 services:
   app:
     environment:
       NODE_ENV: production
       AUTH_DEV_LOGIN: "0"
-    restart: always
+    restart: unless-stopped
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health | grep -q '\"ok\":true' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   db:
-    restart: always
+    restart: unless-stopped
 
   mailpit:
     profiles: ["disabled"]
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  uploads:
+  caddy_data:
+  caddy_config:

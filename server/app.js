@@ -11,6 +11,7 @@ import { createCheckinRouter } from './routes/checkin.js';
 import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
 import { createQuizRouter } from './routes/quiz.js';
+import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createChatRouter } from './routes/chat.js';
 import { createStatsRouter } from './routes/stats.js';
 
@@ -39,6 +40,9 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/auth', createAuthRouter(db, { mailer }));
   app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
+  // AI (task 08) before quiz/checkin/live: live.js guards ALL /:slug paths,
+  // and the public pages read plus /quizzes/ai must not hit that guard.
+  app.use('/api/events', createAiEventsRouter(db));
   app.use('/api/events', createCheckinRouter(db, { mailer }));
   // Quiz/chat before live: live.js guards ALL /:slug paths with requireAuth,
   // while quizzes/active, results, leaderboard and the big-screen reads must
@@ -51,6 +55,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createStatsRouter(db));
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createAdminEventsRouter(db));
+  app.use('/api/admin/ai', createAdminAiRouter(db));
 
   app.use(express.static(publicDir));
 

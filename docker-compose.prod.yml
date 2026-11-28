@@ -1,0 +1,16 @@
+# Production override:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# No Mailpit (point SMTP_HOST at a real relay via .env), stricter restart
+# policy, and the dev-login backdoor is force-disabled.
+services:
+  app:
+    environment:
+      NODE_ENV: production
+      AUTH_DEV_LOGIN: "0"
+    restart: always
+
+  db:
+    restart: always
+
+  mailpit:
+    profiles: ["disabled"]

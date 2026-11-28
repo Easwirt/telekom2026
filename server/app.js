@@ -1,19 +1,25 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import { fileURLToPath } from 'node:url';
 import pkg from '../package.json' with { type: 'json' };
 import { createPool } from './db.js';
+import { attachUser } from './auth.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createUsersRouter } from './routes/users.js';
 import { createEventsRouter } from './routes/events.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
 // Express app factory. Separated from index.js so tests can start it on an
 // ephemeral port with their own pool.
-export function createApp({ pool } = {}) {
+export function createApp({ pool, mailer } = {}) {
   const db = pool ?? createPool();
   const app = express();
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+  app.use(attachUser(db));
 
   app.get('/api/health', async (req, res) => {
     try {
@@ -24,6 +30,8 @@ export function createApp({ pool } = {}) {
     }
   });
 
+  app.use('/api/auth', createAuthRouter(db, { mailer }));
+  app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
 
   app.use(express.static(publicDir));

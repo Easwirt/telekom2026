@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evvy Big Screen</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<style>
+  :root{
+    --bg:#0E0E13; --card:#1A1A22; --ink:#F2F2F6; --ink2:#D0D0DA; --muted:#A3A3B1;
+    --line:#2C2C37; --soft:#24242E; --accent:#E20074; --ok:#3CCB95; --bad:#FF7B72;
+    --font:Inter,system-ui,sans-serif; --disp:'Space Grotesk',Inter,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font)}
+  body{display:flex;flex-direction:column;padding:3vmin 4vmin;gap:2.4vmin;overflow:hidden}
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex:0 0 auto}
+  .eyebrow{font-size:clamp(12px,1.6vmin,18px);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-family:var(--disp);font-size:clamp(20px,3.4vmin,40px);margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:clamp(12px,1.8vmin,20px);color:var(--muted);font-weight:600;white-space:nowrap}
+  main{flex:1;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:3vmin;min-height:0}
+  @media (max-width:760px){ main{grid-template-columns:1fr;grid-template-rows:auto auto} }
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:2.4vmin;padding:3vmin;display:flex;flex-direction:column;gap:2vmin;min-height:0}
+  #question{font-family:var(--disp);font-weight:700;font-size:clamp(22px,4.6vmin,56px);line-height:1.15;margin:0}
+  #subtitle{color:var(--muted);font-size:clamp(13px,1.8vmin,20px);font-weight:600;margin:0}
+  .bars{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2vmin;min-height:0}
+  .bar{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:1.6vmin;row-gap:.6vmin}
+  .bar .key{width:clamp(30px,4.4vmin,52px);height:clamp(30px,4.4vmin,52px);border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(13px,2vmin,22px)}
+  .bar.right .key{background:var(--ok);color:#0E0E13}
+  .bar .label{font-size:clamp(14px,2.2vmin,26px);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .count{font-size:clamp(13px,2vmin,22px);color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+  .bar .track{grid-column:2 / 4;height:clamp(8px,1.4vmin,16px);border-radius:99px;background:var(--soft);overflow:hidden}
+  .bar .fill{height:100%;width:0%;border-radius:99px;background:var(--accent);transition:width .6s ease}
+  .bar.right .fill{background:var(--ok)}
+  h2{font-family:var(--disp);font-size:clamp(15px,2.2vmin,26px);margin:0;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  #board{flex:1;display:flex;flex-direction:column;gap:1.2vmin;overflow:hidden;min-height:0}
+  .entry{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:1.4vmin;padding:1vmin 1.4vmin;border-radius:1.4vmin;background:var(--soft)}
+  .entry .pos{font-family:var(--disp);font-weight:800;font-size:clamp(14px,2.2vmin,24px);width:4.5vmin;text-align:center;color:var(--muted)}
+  .entry.top .pos{color:var(--accent)}
+  .entry .name{font-size:clamp(14px,2.2vmin,24px);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry .score{font-size:clamp(14px,2.2vmin,24px);font-weight:800;font-variant-numeric:tabular-nums}
+  .entry .pts{font-size:clamp(10px,1.5vmin,16px);color:var(--muted);font-weight:600}
+  #center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;text-align:center;min-height:0}
+  #center .art{font-size:clamp(48px,12vmin,140px);line-height:1}
+  #center p{color:var(--muted);font-size:clamp(16px,2.6vmin,30px);margin:0;max-width:36ch}
+  footer{flex:0 0 auto;display:flex;justify-content:space-between;color:var(--muted);font-size:clamp(11px,1.5vmin,16px);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="eyebrow">Evvy</div>
+    <h1 id="event-name">Evvy Big Screen</h1>
+  </div>
+  <span class="badge" id="quiz-badge"></span>
+</header>
+
+<main>
+  <section class="panel">
+    <div id="center">
+      <div class="art" aria-hidden="true">📺</div>
+      <p id="center-text">Waiting for the host to start a question…</p>
+    </div>
+    <div id="live" hidden style="display:flex;flex-direction:column;gap:2vmin;flex:1;min-height:0">
+      <p id="subtitle"></p>
+      <p id="question"></p>
+      <div class="bars" id="bars"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="board-title">Leaderboard</h2>
+    <div id="board"></div>
+  </section>
+</main>
+
+<footer>
+  <span>evvy big screen</span>
+  <span id="updated"></span>
+</footer>
+
+<script type="module">
+  // Read-only projector view (task 07): no login, everything comes from the
+  // public read endpoints, refreshed by polling every 2 seconds.
+  const $ = (sel) => document.querySelector(sel);
+  let slug = null;
+  let quizId = null;
+
+  const api = async (path) => {
+    const res = await fetch(path);
+    if (!res.ok) {
+      const err = new Error(`${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  };
+
+  async function pickEvent() {
+    const wanted = new URLSearchParams(location.search).get('event');
+    const events = await api('/api/events');
+    if (!events.length) return false;
+    slug = events.find((e) => e.slug === wanted)?.slug ?? events[0].slug;
+    const event = events.find((e) => e.slug === slug);
+    $('#event-name').textContent = event?.name ?? slug;
+    document.title = `Evvy Big Screen · ${event?.name ?? slug}`;
+    return true;
+  }
+
+  function showWaiting(text) {
+    $('#center').hidden = false;
+    $('#live').hidden = true;
+    $('#center-text').textContent = text;
+    quizId = null;
+  }
+
+  function renderBars(question, counts, total) {
+    const box = $('#bars');
+    box.textContent = '';
+    const max = Math.max(1, ...counts);
+    counts.forEach((count, i) => {
+      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+      const width = Math.round((count / max) * 100);
+      const row = document.createElement('div');
+      row.className = `bar${question.correct === i ? ' right' : ''}`;
+      const key = document.createElement('span');
+      key.className = 'key';
+      key.textContent = String.fromCharCode(65 + i);
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = question.options[i];
+      const countEl = document.createElement('span');
+      countEl.className = 'count';
+      countEl.textContent = `${count} · ${pct}%`;
+      const track = document.createElement('div');
+      track.className = 'track';
+      const fill = document.createElement('div');
+      fill.className = 'fill';
+      fill.style.width = `${width}%`;
+      track.append(fill);
+      row.append(key, label, countEl, track);
+      box.append(row);
+    });
+  }
+
+  async function renderBoard(id, kind) {
+    const board = $('#board');
+    board.textContent = '';
+    try {
+      const rows = await api(`/api/events/${slug}/quizzes/${id}/leaderboard`);
+      $('#board-title').textContent = kind === 'poll' ? 'Participation' : 'Leaderboard';
+      for (const entry of rows.slice(0, 10)) {
+        const el = document.createElement('div');
+        el.className = `entry${entry.position <= 3 ? ' top' : ''}`;
+        const pos = document.createElement('span');
+        pos.className = 'pos';
+        pos.textContent = entry.position <= 3 ? ['🥇', '🥈', '🥉'][entry.position - 1] : entry.position;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = entry.name;
+        const score = document.createElement('span');
+        score.className = 'score';
+        score.textContent = entry.score;
+        const pts = document.createElement('span');
+        pts.className = 'pts';
+        pts.textContent = 'pts';
+        el.append(pos, name, score, pts);
+        board.append(el);
+      }
+      if (!rows.length) {
+        const empty = document.createElement('p');
+        empty.style.cssText = 'color:var(--muted);margin:0;font-size:clamp(13px,1.8vmin,20px)';
+        empty.textContent = 'No answers yet.';
+        board.append(empty);
+      }
+    } catch {
+      /* keep the previous board on transient errors */
+    }
+  }
+
+  async function refresh() {
+    if (!slug) return;
+    let active = null;
+    try {
+      active = await api(`/api/events/${slug}/quizzes/active`);
+    } catch (err) {
+      if (err.status === 404 && !quizId) showWaiting('Waiting for the host to start a question…');
+    }
+    if (!active) return;
+    quizId = active.quiz.id;
+    $('#center').hidden = true;
+    $('#live').hidden = false;
+    $('#quiz-badge').textContent = active.quiz.title;
+    $('#subtitle').textContent = active.quiz.kind === 'poll' ? 'Poll' : 'Quiz';
+    $('#question').textContent = active.question.text;
+
+    try {
+      const results = await api(`/api/events/${slug}/quizzes/${active.quiz.id}/results`);
+      renderBars(results.question, results.counts, results.total);
+    } catch { /* transient */ }
+    await renderBoard(active.quiz.id, active.quiz.kind);
+    $('#updated').textContent = `updated ${new Date().toLocaleTimeString()}`;
+  }
+
+  async function boot() {
+    try {
+      if (await pickEvent()) {
+        await refresh();
+        setInterval(refresh, 2000);
+      } else {
+        showWaiting('No event found.');
+      }
+    } catch {
+      showWaiting('Could not reach Evvy. Retrying…');
+      setTimeout(boot, 3000);
+    }
+  }
+
+  boot();
+</script>
+</body>
+</html>

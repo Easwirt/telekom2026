@@ -4,6 +4,7 @@ import { runMigrations } from './migrate.js';
 import { seedFromEventFile } from './seed.js';
 import { createApp } from './app.js';
 import { attachWs } from './ws.js';
+import { startReminders } from './services/reminders.js';
 
 try {
   // Production must never run with a missing or default session secret:
@@ -31,6 +32,7 @@ try {
     console.log(`[evvy] listening on http://0.0.0.0:${config.port}`);
   });
   attachWs(server, { pool });
+  startReminders(pool); // task 16: bookmark reminders (in-process mock, no job queue)
 
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {

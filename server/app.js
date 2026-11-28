@@ -15,6 +15,7 @@ import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createChatRouter } from './routes/chat.js';
 import { createStatsRouter } from './routes/stats.js';
 import { createMapsRouter, uploadsStatic } from './routes/maps.js';
+import { createNotificationsRouter, createMePrefsRouter } from './routes/notifications.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -39,6 +40,7 @@ export function createApp({ pool, mailer } = {}) {
   });
 
   app.use('/api/auth', createAuthRouter(db, { mailer }));
+  app.use('/api/me', createMePrefsRouter(db));
   app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
   app.use('/api/events', createAiEventsRouter(db));
@@ -47,8 +49,9 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createChatRouter(db));
   app.use('/api/events', createStatsRouter(db));
   app.use('/api/events', createMapsRouter(db));
-  // live.js guards only its own subpaths (questions, votes, reactions,
-  // announcements), so mount order no longer matters for the routers above.
+  // Task 16 re-implements /:slug/announcements with audience targeting and
+  // owns the notification center — it must win over live.js by mount order.
+  app.use('/api/events', createNotificationsRouter(db));
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createAdminEventsRouter(db));
   app.use('/api/admin/ai', createAdminAiRouter(db));

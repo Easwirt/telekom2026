@@ -98,6 +98,7 @@ These parts are simulated and would be replaced in production:
 - The assistant matches keywords. In production it would call a language model.
 - Slides and photos are placeholders.
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
+- Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.
 
 ## Comparison with existing tools
 

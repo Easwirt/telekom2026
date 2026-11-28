@@ -15,6 +15,7 @@ import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createChatRouter } from './routes/chat.js';
 import { createStatsRouter } from './routes/stats.js';
 import { createMapsRouter, uploadsStatic } from './routes/maps.js';
+import { createAgendaRouter } from './routes/agenda.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -47,6 +48,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createChatRouter(db));
   app.use('/api/events', createStatsRouter(db));
   app.use('/api/events', createMapsRouter(db));
+  app.use('/api/events', createAgendaRouter(db));
   // live.js guards only its own subpaths (questions, votes, reactions,
   // announcements), so mount order no longer matters for the routers above.
   app.use('/api/events', createLiveRouter(db));

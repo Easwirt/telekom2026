@@ -1,12 +1,16 @@
 import { config } from './config.js';
 import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
+import { seedFromEventFile } from './seed.js';
 import { createApp } from './app.js';
 
 try {
   const pool = createPool(config.databaseUrl);
   const { applied } = await runMigrations(pool);
   if (applied.length > 0) console.log(`[evvy] applied migrations: ${applied.join(', ')}`);
+
+  const seed = await seedFromEventFile(pool);
+  if (seed.seeded) console.log(`[evvy] seeded event "${seed.event.slug}" from public/event.js`);
 
   const app = createApp({ pool });
   const server = app.listen(config.port, () => {

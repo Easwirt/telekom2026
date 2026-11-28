@@ -1,0 +1,197 @@
+// Event config import/export (task 02). `importEventConfig` writes the raw
+// config into events.config jsonb and normalizes rooms, speakers, sessions,
+// announcements and people into their tables; `getEventConfig` rebuilds the
+// EVENT_CONFIG-shaped object from those tables (jsonb supplies `entrance` and
+// extra event fields), so the relational schema alone round-trips event.js.
+import { randomUUID } from 'node:crypto';
+
+// Serializes concurrent imports/seeds so "events is empty" checks stay atomic.
+const EVENT_WRITE_LOCK_ID = 728_911_003;
+
+function compact(obj) {
+  const out = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== null && value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
+function slugify(name) {
+  const slug = String(name)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || `event-${randomUUID().slice(0, 8)}`;
+}
+
+function requireItemId(kind, item, index) {
+  if (!item || typeof item !== 'object') throw new TypeError(`${kind}[${index}] must be an object`);
+  if (item.id === undefined || item.id === null || item.id === '') {
+    throw new TypeError(`${kind}[${index}].id is required (stable text id, e.g. "b1")`);
+  }
+  return String(item.id);
+}
+
+async function importEventConfigTx(client, config, { slug, status = 'draft' } = {}) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new TypeError('config must be an object shaped like window.EVENT_CONFIG');
+  }
+  const name = config.event?.name;
+  if (!name) throw new TypeError('config.event.name is required');
+  const eventSlug = slug ?? slugify(name);
+
+  // Replace semantics: re-importing a slug swaps the whole event (children cascade).
+  await client.query('delete from events where slug = $1', [eventSlug]);
+  const { rows: [eventRow] } = await client.query(
+    `insert into events (slug, name, date, status, config)
+     values ($1, $2, $3, $4, $5)
+     returning id, slug, name, date, status`,
+    [eventSlug, name, config.event?.date ?? '', status, config]
+  );
+  const eventId = eventRow.id;
+
+  const rooms = Array.isArray(config.rooms) ? config.rooms : [];
+  for (const [ordinal, room] of rooms.entries()) {
+    await client.query(
+      `insert into rooms (event_id, id, ordinal, name, building, floor, capacity, x, y, w, h)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [
+        eventId,
+        requireItemId('rooms', room, ordinal),
+        ordinal,
+        room.name ?? '',
+        room.building ?? null,
+        room.floor ?? null,
+        room.capacity ?? 0,
+        room.x ?? 0,
+        room.y ?? 0,
+        room.w ?? 0,
+        room.h ?? 0,
+      ]
+    );
+  }
+
+  const speakers = Array.isArray(config.speakers) ? config.speakers : [];
+  for (const [ordinal, speaker] of speakers.entries()) {
+    await client.query(
+      `insert into speakers (event_id, id, ordinal, name, role, bio, lang)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        eventId,
+        requireItemId('speakers', speaker, ordinal),
+        ordinal,
+        speaker.name ?? '',
+        speaker.role ?? null,
+        speaker.bio ?? null,
+        speaker.lang ?? 'en',
+      ]
+    );
+  }
+
+  const sessions = Array.isArray(config.sessions) ? config.sessions : [];
+  for (const [ordinal, session] of sessions.entries()) {
+    await client.query(
+      `insert into sessions (event_id, id, ordinal, title, "start", "end", room, speakers, tags, "desc")
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        eventId,
+        requireItemId('sessions', session, ordinal),
+        ordinal,
+        session.title ?? '',
+        session.start ?? '',
+        session.end ?? '',
+        session.room ?? null,
+        Array.isArray(session.speakers) ? session.speakers : [],
+        Array.isArray(session.tags) ? session.tags : [],
+        session.desc ?? null,
+      ]
+    );
+  }
+
+  const announcements = Array.isArray(config.announcements) ? config.announcements : [];
+  for (const [ordinal, announcement] of announcements.entries()) {
+    await client.query(
+      `insert into announcements (event_id, ordinal, "at", "text") values ($1, $2, $3, $4)`,
+      [eventId, ordinal, announcement.at ?? '', announcement.text ?? '']
+    );
+  }
+
+  const people = Array.isArray(config.people) ? config.people : [];
+  for (const [ordinal, person] of people.entries()) {
+    await client.query(
+      `insert into people (event_id, ordinal, name, "from", role, tags, langs)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        eventId,
+        ordinal,
+        person.name ?? '',
+        person.from ?? null,
+        person.role ?? null,
+        Array.isArray(person.tags) ? person.tags : [],
+        Array.isArray(person.langs) ? person.langs : [],
+      ]
+    );
+  }
+
+  return eventRow;
+}
+
+export async function importEventConfig(pool, config, options = {}) {
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    await client.query('select pg_advisory_xact_lock($1)', [EVENT_WRITE_LOCK_ID]);
+    const event = await importEventConfigTx(client, config, options);
+    await client.query('commit');
+    return event;
+  } catch (err) {
+    await client.query('rollback');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function getEventConfig(pool, slugOrId) {
+  const { rows: [eventRow] } = await pool.query(
+    'select * from events where slug = $1 or id::text = $1 limit 1',
+    [String(slugOrId)]
+  );
+  if (!eventRow) return null;
+
+  const [rooms, speakers, sessions, announcements, people] = await Promise.all([
+    pool.query('select * from rooms where event_id = $1 order by ordinal', [eventRow.id]),
+    pool.query('select * from speakers where event_id = $1 order by ordinal', [eventRow.id]),
+    pool.query('select * from sessions where event_id = $1 order by ordinal', [eventRow.id]),
+    pool.query('select * from announcements where event_id = $1 order by ordinal', [eventRow.id]),
+    pool.query('select * from people where event_id = $1 order by ordinal', [eventRow.id]),
+  ]);
+  const raw = eventRow.config ?? {};
+
+  return compact({
+    event: compact({ ...(raw.event ?? {}), name: eventRow.name, date: eventRow.date }),
+    rooms: rooms.rows.map((r) =>
+      compact({ id: r.id, name: r.name, building: r.building, floor: r.floor, capacity: r.capacity, x: r.x, y: r.y, w: r.w, h: r.h })
+    ),
+    entrance: raw.entrance,
+    speakers: speakers.rows.map((s) =>
+      compact({ id: s.id, name: s.name, role: s.role, bio: s.bio, lang: s.lang })
+    ),
+    sessions: sessions.rows.map((s) =>
+      compact({ id: s.id, title: s.title, start: s.start, end: s.end, room: s.room, speakers: s.speakers, tags: s.tags, desc: s.desc })
+    ),
+    announcements: announcements.rows.map((a) => compact({ at: a.at, text: a.text })),
+    people: people.rows.map((p) =>
+      compact({ name: p.name, from: p.from, role: p.role, tags: p.tags, langs: p.langs })
+    ),
+  });
+}
+
+export async function listPublishedEvents(pool) {
+  const { rows } = await pool.query(
+    `select id, slug, name, date from events where status = 'published' order by created_at, id`
+  );
+  return rows;
+}

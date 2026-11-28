@@ -2,7 +2,7 @@ services:
   app:
     build: .
     ports:
-      - "8080:8080"
+      - "${APP_PORT:-8080}:8080"
     env_file:
       - path: .env
         required: false
@@ -25,7 +25,7 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports:
       # Exposed on localhost for `npm test` and local development.
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-evvy} -d ${POSTGRES_DB:-evvy}"]
       interval: 5s
@@ -36,8 +36,8 @@ services:
   mailpit:
     image: axllent/mailpit
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "${MAIL_PORT:-8025}:8025"
+      - "${MAIL_SMTP_PORT:-1025}:1025"
     restart: unless-stopped
 
 volumes:

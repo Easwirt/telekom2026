@@ -2,6 +2,7 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import pkg from '../package.json' with { type: 'json' };
 import { createPool } from './db.js';
+import { createEventsRouter } from './routes/events.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -23,7 +24,15 @@ export function createApp({ pool } = {}) {
     }
   });
 
+  app.use('/api/events', createEventsRouter(db));
+
   app.use(express.static(publicDir));
+
+  // JSON error handler so API failures never return an HTML error page.
+  app.use((err, req, res, _next) => {
+    console.error('[evvy] request failed:', err.message);
+    res.status(500).json({ error: 'internal_error' });
+  });
 
   return app;
 }

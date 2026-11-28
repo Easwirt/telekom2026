@@ -452,3 +452,27 @@ html:has(body.bigscreen){height:100%}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
+
+/* ---------- task 14: attendee agenda extras ---------- */
+/* schedule filter card */
+.filters{gap:var(--s3)}
+.frow{display:flex;flex-direction:column;gap:6px}
+.frow-label{font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* speaker profile photo (optional event-config field) */
+.profile-photo{width:64px;height:64px;border-radius:var(--r-md);object-fit:cover;flex:0 0 64px;border:1px solid var(--line)}
+/* private note textarea (smaller than the config editor default) */
+textarea.note{min-height:72px;font-family:var(--font);font-size:var(--t-md);resize:vertical}
+
+/* print: "Print my agenda" prints the plan without app chrome */
+@media print{
+  :root{--bg:#fff;--card:#fff;--head:#fff;--headInk:#000;--headMuted:#444}
+  body{background:#fff}
+  .demobar,nav.tabs,.toast,.overlay,.ticker,form[data-form="ask"],.filters,.hbtn,.btn,.chip,.sugg{display:none !important}
+  header.top{background:#fff;color:#000;border-bottom:2px solid #000;padding-top:8px}
+  .shell{max-width:none;box-shadow:none}
+  main{padding:0;gap:10px}
+  .item,.card{box-shadow:none;border:1px solid #999;break-inside:avoid}
+  .item.saved{border:2px solid #000}
+  .slot{break-inside:avoid}
+}
+

@@ -1,12 +1,23 @@
 /* Evvy — zero-install event companion. Vanilla JS ES modules, no build step.
-   main.js boots the app: session check → login screen or the event app, whose
-   config comes from the API (/api/events, then /api/events/:slug/config) with
-   public/event.js kept only as an offline fallback / import sample. */
+   main.js boots the app directly (Attendee Mode at / — no login gate since
+   task 14; sign-in is an optional header button), whose config comes from
+   the API (/api/events, then /api/events/:slug/config) with public/event.js
+   kept only as an offline fallback / import sample. Personal agenda extras
+   (Plan A/B, notes, filters, speaker sheets, materials) live in
+   public/js/attendee/*.js. */
 
 import { api, ApiError } from './api.js';
 import { getSession, requestMagicLink, devLogin, devLoginAvailable, logout as authLogout, isEmail } from './auth.js';
 import { t, storedLang } from './i18n.js';
 import { applyAccent } from './accent.js';
+import { esc, initials } from './attendee/util.js';
+import {
+  readLocalAgenda, writeLocalAgenda, loadServerAgenda, putAgendaItem, deleteAgendaItem, mergeGuestAgenda,
+} from './attendee/agenda.js';
+import { BLOCKS, emptyFilters, isFiltering, matches, filterOptions } from './attendee/filters.js';
+import { speakerById, speakerSheetHTML } from './attendee/speakers.js';
+import { loadMaterials } from './attendee/materials.js';
+import { downloadBlob, downloadICS } from './attendee/ics.js';
 
 // ---------- storage (safe) ----------
 const store = {
@@ -23,11 +34,15 @@ const S = {
   lang: storedLang(),
   clock: 10 * 60 + 20,           // demo minutes since midnight on event day
   live: false,                   // follow real clock
-  saved: store.get('saved', ['main', 'b1', 'lunch']),
+  agenda: {},                    // session id -> { plan: 'A'|'B', note } (server or localStorage)
+  saved: [],                     // ids currently in the personal agenda (derived from S.agenda)
   checked: store.get('checked', []),
   interests: store.get('interests', ['ai', 'cloud']),
   filterMine: false,
+  filters: emptyFilters(),       // schedule filters (block/track/topic/speaker)
   detail: null,
+  speaker: null,                 // speaker profile sheet (task 14)
+  materials: {},                 // session id -> materials list (task 20 slot; absent = hidden)
   mapTarget: null,
   chat: [],
   questions: { main: [{ t: 'How will AI change network operations by 2030?', v: 14, me: false }, { t: 'What are the next steps after today?', v: 6, me: false }] },
@@ -43,7 +58,6 @@ const S = {
 const T = (k) => t(S.lang, k);
 
 // ---------- helpers ----------
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toMin = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
 const fmt = (m) => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
 const room = (id) => CFG.rooms.find((r) => r.id === id) || { name: id, capacity: 100, x: 0, y: 0, w: 10, h: 10 };
@@ -54,9 +68,46 @@ const dayStart = () => Math.min(...sessions().map((s) => s.s));
 const dayEnd = () => Math.max(...sessions().map((s) => s.e));
 const phase = () => (now() < dayStart() ? 'before' : now() >= dayEnd() ? 'after' : 'live');
 const isLive = (s) => now() >= s.s && now() < s.e;
-const persist = () => { store.set('saved', S.saved); store.set('checked', S.checked); store.set('interests', S.interests); store.set('lang', S.lang); store.set('ratings', S.ratings); store.set('overall', S.overall); };
-const set = (patch) => { Object.assign(S, patch); persist(); render(); };
+const persist = () => { store.set('checked', S.checked); store.set('interests', S.interests); store.set('lang', S.lang); store.set('ratings', S.ratings); store.set('overall', S.overall); };
+const set = (patch) => { Object.assign(S, patch); if (patch.agenda) S.saved = Object.keys(patch.agenda); persist(); render(); };
 const toast = (msg) => { S.toast = msg; render(); clearTimeout(toast._t); toast._t = setTimeout(() => { S.toast = null; render(); }, 2600); };
+
+// ---------- personal agenda (task 14) ----------
+// Guests: localStorage. Signed-in users: server rows via /api/events/:slug/
+// agenda — the local map is optimistic and corrected from the response.
+function applyAgenda(map) {
+  S.agenda = map;
+  S.saved = Object.keys(map);
+  if (!S.user) writeLocalAgenda(map);
+}
+
+async function saveAgendaItem(id, item, kind) {
+  const clean = { plan: item?.plan === 'B' ? 'B' : 'A', note: String(item?.note ?? '').slice(0, 2000) };
+  applyAgenda({ ...S.agenda, [id]: clean });
+  if (S.user) {
+    try {
+      const savedItem = await putAgendaItem(S.eventSlug, id, clean);
+      applyAgenda({ ...S.agenda, [id]: savedItem });
+    } catch {
+      toast(T('saveFailed'));
+      return;
+    }
+  }
+  if (kind === 'note') { toast(T('noteSaved')); return; }
+  if (kind === 'silent') return;
+  const cf = conflicts(id);
+  if (cf.length) toast(`${T('conflict')}: ${cf.map((x) => x.title).join(', ')} — ${T('planBHint')}`);
+  else toast(clean.plan === 'B' ? T('planBSaved') : '★ ' + T('mine'));
+}
+
+async function removeAgendaItem(id) {
+  const map = { ...S.agenda };
+  delete map[id];
+  applyAgenda(map);
+  if (S.user) {
+    try { await deleteAgendaItem(S.eventSlug, id); } catch { toast(T('saveFailed')); }
+  } else toast('—');
+}
 
 // Simulated live occupancy: base demand from tags + saves, deterministic wobble by minute.
 function occupancy(s) {
@@ -192,7 +243,9 @@ function viewHeader() {
         <div class="brand">${LOGO}<span class="brandname">Evvy</span></div>
         <div class="row" style="gap:6px">
           <button class="hbtn" data-act="lang" aria-label="Change language">${S.lang.toUpperCase()}</button>
-          <button class="hbtn" data-act="logout" aria-label="${esc(T('signOut'))}">${esc(T('signOut'))}</button>
+          ${S.user
+            ? `<button class="hbtn" data-act="logout" aria-label="${esc(T('signOut'))}">${esc(T('signOut'))}</button>`
+            : `<button class="hbtn" data-act="login" aria-label="${esc(T('signIn'))}">${esc(T('signIn'))}</button>`}
         </div>
       </div>
       <div><div class="eyebrow">${esc(CFG.event.dateLabel ?? CFG.event.date ?? '')} · ${esc(CFG.event.venue ?? '')}</div><div class="title">${esc(CFG.event.name)}</div></div>
@@ -209,7 +262,7 @@ function sessionItem(s, opts = {}) {
   const rec = score(s) > 0 && !saved && s.e > now();
   return `<button class="item ${saved ? 'saved' : ''} ${cf ? 'conflict' : ''}" data-act="open" data-id="${s.id}">
     <span class="row between small muted"><span>${s.start}–${s.end}</span>
-      <span class="row" style="gap:4px">${live ? `<span class="tag acc">LIVE</span>` : ''}${saved ? '<span class="tag">★</span>' : ''}${rec ? `<span class="tag ok">${S.lang === 'en' ? 'For you' : S.lang === 'sk' ? 'Pre vás' : 'Für Sie'}</span>` : ''}${cf ? `<span class="tag warn">!</span>` : ''}</span></span>
+      <span class="row" style="gap:4px">${live ? `<span class="tag acc">LIVE</span>` : ''}${saved ? '<span class="tag">★</span>' : ''}${saved && S.agenda[s.id]?.plan === 'B' ? `<span class="tag">${esc(T('planB'))}</span>` : ''}${rec ? `<span class="tag ok">${S.lang === 'en' ? 'For you' : S.lang === 'sk' ? 'Pre vás' : 'Für Sie'}</span>` : ''}${cf ? `<span class="tag warn">!</span>` : ''}</span></span>
     <strong>${esc(s.title)}</strong>
     <span class="muted">${esc(room(s.room).name)}${s.speakers.length ? ' · ' + s.speakers.map((id) => esc((CFG.speakers.find((p) => p.id === id) || {}).name)).join(', ') : ''}</span>
     ${opts.crowd && o ? `<span class="meter"><span class="bar"><span style="width:${Math.round(o * 100)}%"></span></span><span class="tag ${crowdTag(o)}">${crowdLabel(o)} ${Math.round(o * 100)}%</span></span>` : ''}
@@ -224,6 +277,7 @@ function viewHome() {
     const mineList = all.filter((s) => S.saved.includes(s.id));
     const clashes = mineList.filter((s) => conflicts(s.id).length);
     return `
+    ${!S.user ? `<div class="card flat"><span class="small muted">${esc(T('guestHint'))}</span></div>` : ''}
     <div class="card hero" style="align-items:flex-start">
       <span class="muted">${T('countdown')}</span>
       <span class="huge">${Math.floor(diff / 60)}h ${diff % 60}m</span>
@@ -241,6 +295,7 @@ function viewHome() {
   const next = all.filter((s) => s.s > now()).slice(0, 3);
   const tip = smartTip(live, next);
   return `
+    ${!S.user ? `<div class="card flat"><span class="small muted">${esc(T('guestHint'))}</span></div>` : ''}
     <h2>${T('now')}</h2>
     ${live.length ? live.map((s) => {
       const o = occupancy(s); const pct = Math.round(((now() - s.s) / (s.e - s.s)) * 100);
@@ -286,19 +341,39 @@ function practical() {
     <span class="small">${T('help')}: ${esc(CFG.event.helpdesk ?? '—')}</span></div>`;
 }
 
+// ---------- schedule filters (task 14) ----------
+function filterBar() {
+  const f = S.filters;
+  const { tracks, topics, speakers } = filterOptions(sessions(), CFG);
+  const row = (label, act, options, current) => `<div class="frow"><span class="frow-label">${esc(label)}</span><div class="sugg">
+      <button class="chip ${!current ? 'on' : ''}" data-act="${act}" data-v="">${esc(T('all'))}</button>
+      ${options.map((o) => `<button class="chip ${current === o.v ? 'on' : ''}" data-act="${act}" data-v="${esc(o.v)}" aria-pressed="${current === o.v}">${esc(o.label)}</button>`).join('')}
+    </div></div>`;
+  return `<div class="card flat filters">
+    ${row(T('when'), 'fblock', BLOCKS.map((b) => ({ v: b, label: T(b) })), f.block)}
+    ${row(T('track'), 'ftrack', tracks.map((x) => ({ v: x, label: x })), f.track)}
+    ${row(T('topic'), 'ftopic', topics.map((x) => ({ v: x, label: x })), f.topic)}
+    ${row(T('speaker'), 'fspeaker', speakers.map((p) => ({ v: p.id, label: p.name })), f.speaker)}
+  </div>`;
+}
+
 function viewAgenda() {
-  let list = sessions();
+  let list = sessions().filter((s) => matches(s, S.filters));
   if (S.filterMine) list = list.filter((s) => S.saved.includes(s.id));
   const starts = [...new Set(list.map((s) => s.start))];
   return `
     <div class="row between"><h2>${T('agenda')}</h2>
       <div class="row" style="gap:6px"><button class="chip ${!S.filterMine ? 'on' : ''}" data-act="filter" data-v="0">${T('all')}</button><button class="chip ${S.filterMine ? 'on' : ''}" data-act="filter" data-v="1">${T('mine')}</button></div></div>
+    ${filterBar()}
     ${starts.map((st) => { const items = list.filter((s) => s.start === st); return `
       <div class="slot"><div class="t">${st}</div><div class="stack">
         ${items.length > 1 ? `<span class="muted" style="font-weight:600">${T('parallel')}</span>` : ''}
         ${items.map((s) => sessionItem(s, { crowd: true })).join('')}
-      </div></div>`; }).join('')}
-    <button class="btn block" data-act="ics">${T('ics')}</button>`;
+      </div></div>`; }).join('') || `<div class="card"><p class="muted">${T('nothing')}</p></div>`}
+    <div class="grid2">
+      <button class="btn block" data-act="ics">${T('ics')}</button>
+      <button class="btn block" data-act="print">${T('printAgenda')}</button>
+    </div>`;
 }
 
 function viewMap() {
@@ -451,23 +526,34 @@ function viewDetail() {
   const s = sess(S.detail); if (!s) return '';
   const r = room(s.room);
   const saved = S.saved.includes(s.id);
+  const ag = S.agenda[s.id];
+  const plan = ag?.plan;
   const cf = conflicts(s.id);
   const live = isLive(s);
   const done = s.e <= now();
   const qs = (S.questions[s.id] || []).slice().sort((a, b) => b.v - a.v);
   const rx = S.reactions[s.id] || { clap: 0, idea: 0, q: 0 };
   const o = occupancy(s);
+  const mats = S.materials[s.id];
   return `<div class="overlay" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s.title)}" data-stop>
     <div class="row between"><span class="muted">${s.start}–${s.end} · ${esc(r.name)}</span><button class="btn icon ghost" data-act="close" aria-label="Close">✕</button></div>
     <h2 style="margin:0">${esc(s.title)}</h2>
-    <div class="row wrap" style="gap:6px">${live ? '<span class="tag acc">LIVE</span>' : ''}${s.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${o ? `<span class="tag ${crowdTag(o)}">${crowdLabel(o)} ${Math.round(o * 100)}%</span>` : ''}</div>
+    <div class="row wrap" style="gap:6px">${live ? '<span class="tag acc">LIVE</span>' : ''}${plan === 'B' ? `<span class="tag">${esc(T('planB'))}</span>` : ''}${s.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${o ? `<span class="tag ${crowdTag(o)}">${crowdLabel(o)} ${Math.round(o * 100)}%</span>` : ''}</div>
     <p class="small">${esc(s.desc ?? '')}</p>
-    ${s.speakers.map((id) => { const p = CFG.speakers.find((x) => x.id === id) || {}; return `<div class="card" style="flex-direction:row;align-items:center;padding:12px"><span class="avatar">${esc((p.name || '?').replace(/[^A-Za-z]/g, '').slice(0, 2))}</span><span><strong>${esc(p.name ?? '?')}</strong><br><span class="muted">${esc(p.role ?? '')} · ${esc((p.lang || 'en').toUpperCase())}</span></span></div>`; }).join('')}
-    ${cf.length ? `<div class="card warn"><span class="small"><strong>${T('conflict')}:</strong> ${cf.map((c) => esc(c.title)).join(', ')}</span></div>` : ''}
-    <div class="grid2">
-      <button class="btn ${saved ? '' : 'primary'}" data-act="save" data-id="${s.id}">${saved ? '★ ' + T('remove') : '☆ ' + T('add')}</button>
-      <button class="btn" data-act="route" data-id="${s.room}">${T('route')}</button>
+    ${s.speakers.map((id) => { const p = CFG.speakers.find((x) => x.id === id) || {}; return `<button class="item" data-act="speaker" data-id="${esc(id)}" style="flex-direction:row;align-items:center" aria-label="${esc(p.name ?? '?')}">${p.photo_url ? `<img class="profile-photo" src="${esc(p.photo_url)}" alt="">` : `<span class="avatar">${esc(initials(p.name || '?'))}</span>`}<span style="min-width:0;text-align:left"><strong>${esc(p.name ?? '?')}</strong><br><span class="muted">${esc(p.role ?? '')} · ${esc((p.lang || 'en').toUpperCase())}</span></span></button>`; }).join('')}
+    ${cf.length ? `<div class="card warn"><span class="small"><strong>${T('conflict')}:</strong> ${cf.map((c) => esc(c.title)).join(', ')}${saved ? '' : ' — ' + esc(T('planBHint'))}</span></div>` : ''}
+    <div class="grid3">
+      ${saved ? `
+        <button class="btn ${plan !== 'B' ? 'primary' : ''}" data-act="plan" data-id="${s.id}" data-v="A">${plan !== 'B' ? '★' : '☆'} ${esc(T('planA'))}</button>
+        <button class="btn ${plan === 'B' ? 'primary' : ''}" data-act="plan" data-id="${s.id}" data-v="B">${plan === 'B' ? '★' : '☆'} ${esc(T('planB'))}</button>
+        <button class="btn" data-act="save" data-id="${s.id}">${T('remove')}</button>` : `
+        <button class="btn primary" data-act="save" data-id="${s.id}" data-v="A">☆ ${esc(T('planA'))}</button>
+        ${cf.length ? `<button class="btn" data-act="save" data-id="${s.id}" data-v="B">☆ ${esc(T('planB'))}</button>` : ''}
+        <button class="btn" data-act="route" data-id="${s.room}">${T('route')}</button>`}
     </div>
+    <div class="card"><label for="noteinput">${T('note')}</label>
+      <textarea id="noteinput" class="note" maxlength="2000" placeholder="${esc(T('notePlaceholder'))}">${esc(ag?.note ?? '')}</textarea>
+      <button class="btn block" data-act="savenote" data-id="${s.id}">${T('saveNote')}</button></div>
     ${live ? `
       <button class="btn block ${S.checked.includes(s.id) ? '' : 'primary'}" data-act="checkin" data-id="${s.id}">${S.checked.includes(s.id) ? '✓ ' + T('checkedIn') : T('checkin')}</button>
       <div class="card"><div class="row between"><strong>${T('captions')}</strong>
@@ -482,8 +568,16 @@ function viewDetail() {
         ${qs.map((q) => `<div class="q"><button class="vote ${q.me ? 'on' : ''}" data-act="upvote" data-id="${s.id}" data-v="${esc(q.t)}" aria-label="Upvote">▲ ${q.v}</button><span class="small" style="padding-top:12px">${esc(q.t)}</span></div>`).join('') || '<span class="muted">—</span>'}
         <form class="row" data-form="question" data-id="${s.id}"><input type="text" name="q" placeholder="${T('ask_q')}" aria-label="${T('ask_q')}" autocomplete="off"><button class="btn primary" type="submit">${T('send')}</button></form></div>` : ''}
     <div class="card"><div class="row between"><strong>${T('slides')}</strong><button class="btn" ${done ? '' : 'disabled'} data-act="dl" data-id="${s.id}">${done ? T('download') : T('slidesAfter')}</button></div></div>
+    ${mats?.length ? `<div class="card"><strong>${T('materials')}</strong><div class="stack">${mats.map((m) => `<a class="btn" href="${esc(m.url ?? m.href)}" target="_blank" rel="noopener">${esc(m.title ?? m.name ?? 'PDF')}</a>`).join('')}</div></div>` : ''}
     ${done ? `<div class="card"><strong>${T('rate')}</strong><div class="row">${[1, 2, 3, 4, 5].map((n) => `<button class="vote ${(S.ratings[s.id] || 0) >= n ? 'on' : ''}" data-act="rate" data-id="${s.id}" data-v="${n}" aria-label="${n} / 5">${n}</button>`).join('')}</div></div>` : ''}
   </div></div>`;
+}
+
+// ---------- speaker profile sheet (task 14) ----------
+function speakerSheet() {
+  const p = speakerById(CFG, S.speaker);
+  if (!p) return '';
+  return speakerSheetHTML(CFG, p, { speakersTitle: T('speakers'), theirSessions: T('theirSessions') });
 }
 
 // ---------- organizer ----------
@@ -528,24 +622,17 @@ function render() {
   document.getElementById('view').innerHTML = `${viewHeader()}<main id="main">${views[S.tab]()}</main>`;
   document.getElementById('overlays').innerHTML = `
     <nav class="tabs" aria-label="Sections">${['home', 'agenda', 'map', 'ask', 'me'].map((k) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-id="${k}" aria-current="${S.tab === k ? 'page' : 'false'}">${svg(k)}${T(k)}</button>`).join('')}</nav>
-    ${S.detail ? viewDetail() : ''}${S.organizer ? viewOrganizer() : ''}
+    ${S.detail ? viewDetail() : ''}${S.speaker ? speakerSheet() : ''}${S.organizer ? viewOrganizer() : ''}
     ${S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : ''}`;
   window.scrollTo(0, scrollY);
   if (focusId) { const el = document.getElementById(focusId); if (el) el.focus(); }
 }
 
-// ---------- ICS export (real) ----------
+// ---------- ICS export (real) — see attendee/ics.js ----------
 function exportICS() {
-  const d = CFG.event.date.replace(/-/g, '');
-  const ev = sessions().filter((s) => S.saved.includes(s.id)).map((s) => [
-    'BEGIN:VEVENT', 'UID:' + s.id + '@' + d + '.evvy', 'DTSTART:' + d + 'T' + s.start.replace(':', '').padStart(4, '0') + '00',
-    'DTEND:' + d + 'T' + s.end.replace(':', '').padStart(4, '0') + '00', 'SUMMARY:' + CFG.event.name + ' — ' + s.title, 'LOCATION:' + room(s.room).name, 'END:VEVENT'].join('\r\n'));
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Evvy//EN'].concat(ev, ['END:VCALENDAR']).join('\r\n');
-  download(new Blob([ics], { type: 'text/calendar' }), CFG.event.name.replace(/\W+/g, '-') + '.ics');
+  if (!CFG) return;
+  downloadICS(CFG, sessions(), S.saved);
   toast('.ics ✓');
-}
-function download(blob, name) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ---------- events ----------
@@ -555,18 +642,29 @@ document.addEventListener('click', (e) => {
   if (el.matches('.overlay') && e.target.closest('[data-stop]')) return; // click inside sheet
   const act = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
   switch (act) {
-    case 'tab': set({ tab: id, detail: null }); window.scrollTo(0, 0); break;
+    case 'tab': set({ tab: id, detail: null, speaker: null }); window.scrollTo(0, 0); break;
     case 'lang': { const ls = CFG.event.languages || ['en']; set({ lang: ls[(ls.indexOf(S.lang) + 1) % ls.length], capLang: ls[(ls.indexOf(S.lang) + 1) % ls.length] }); break; }
-    case 'logout': authLogout().finally(() => { location.href = '/'; }); break;
-    case 'open': set({ detail: id }); break;
-    case 'close': set({ detail: null }); break;
+    case 'login': renderLogin(); break;
+    case 'logout': store.set('agenda', {}); authLogout().finally(() => { location.href = '/'; }); break;
+    case 'open': set({ detail: id, speaker: null }); if (!S.materials[id]) loadMaterials(S.eventSlug, id).then((m) => { if (m && m.length) { S.materials[id] = m; if (S.detail === id) render(); } }).catch(() => {}); break;
+    case 'close': set({ detail: null, speaker: null }); break;
+    case 'speaker': set({ speaker: id, detail: null }); break;
     case 'save': {
-      const sv = S.saved.includes(id) ? S.saved.filter((x) => x !== id) : S.saved.concat(id);
-      set({ saved: sv });
-      const c = sv.includes(id) && conflicts(id);
-      toast(c && c.length ? T('conflict') + ': ' + c.map((x) => x.title).join(', ') : sv.includes(id) ? '★ ' + T('mine') : '—');
+      if (S.agenda[id]) removeAgendaItem(id);
+      else saveAgendaItem(id, { plan: v === 'B' ? 'B' : 'A', note: S.agenda[id]?.note ?? '' });
       break;
     }
+    case 'plan': if (S.agenda[id]) saveAgendaItem(id, { ...S.agenda[id], plan: v === 'B' ? 'B' : 'A' }); break;
+    case 'savenote': {
+      const val = (document.getElementById('noteinput') || {}).value ?? '';
+      saveAgendaItem(id, { plan: S.agenda[id]?.plan ?? 'A', note: val.slice(0, 2000) }, 'note');
+      break;
+    }
+    case 'fblock': set({ filters: { ...S.filters, block: S.filters.block === v ? '' : v } }); break;
+    case 'ftrack': set({ filters: { ...S.filters, track: S.filters.track === v ? '' : v } }); break;
+    case 'ftopic': set({ filters: { ...S.filters, topic: S.filters.topic === v ? '' : v } }); break;
+    case 'fspeaker': set({ filters: { ...S.filters, speaker: S.filters.speaker === v ? '' : v } }); break;
+    case 'print': window.print(); break;
     case 'filter': set({ filterMine: v === '1' }); break;
     case 'route': case 'maproom': set({ tab: 'map', mapTarget: id, detail: null }); window.scrollTo(0, 0); break;
     case 'checkin': if (!S.checked.includes(id)) { set({ checked: S.checked.concat(id) }); toast('✓ ' + T('checkedIn')); } break;
@@ -583,7 +681,7 @@ document.addEventListener('click', (e) => {
     case 'orgclose': set({ organizer: false }); break;
     case 'cfgapply': try { CFG = JSON.parse(document.getElementById('cfg').value); store.set('config', CFG); toast('Config applied ✓'); render(); } catch (err) { toast('JSON error: ' + err.message); } break;
     case 'cfgreset': store.set('config', null); loadConfig().then(render); break;
-    case 'cfgexport': download(new Blob(['window.EVENT_CONFIG = ' + JSON.stringify(CFG, null, 2) + ';\n'], { type: 'text/javascript' }), 'event.js'); break;
+    case 'cfgexport': downloadBlob(new Blob(['window.EVENT_CONFIG = ' + JSON.stringify(CFG, null, 2) + ';\n'], { type: 'text/javascript' }), 'event.js'); break;
   }
 });
 document.addEventListener('input', (e) => {
@@ -597,7 +695,7 @@ document.addEventListener('submit', (e) => {
   if (f.dataset.form === 'question') { (S.questions[f.dataset.id] = S.questions[f.dataset.id] || []).push({ t: val.trim(), v: 1, me: true }); render(); }
   if (f.dataset.form === 'push') { S.pushed.push({ at: fmt(now()), text: val.trim() }); toast('Pushed to ' + (CFG.event.attendees ?? 'all') + ' attendees'); render(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.detail || S.organizer)) set({ detail: null, organizer: false }); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.detail || S.speaker || S.organizer)) set({ detail: null, speaker: null, organizer: false }); });
 
 function ask(q) {
   S.chat.push({ me: true, text: q });
@@ -609,14 +707,33 @@ function ask(q) {
 }
 
 // ---------- boot ----------
+// Attendee Mode opens without login (task 14): the schedule is public, the
+// personal agenda lives in localStorage for guests and on the server for
+// signed-in users (a guest copy is merged into the account on login).
 async function boot() {
   S.user = await getSession().catch(() => null);
-  if (!S.user) { renderLogin(); return; }
 
   await loadConfig().catch(() => { CFG = window.EVENT_CONFIG ?? null; });
   if (!CFG || !CFG.event) {
     document.getElementById('app').innerHTML = `<div class="shell"><main style="padding:24px"><div class="card"><strong>Evvy</strong><p class="muted">No event is available right now. Check back soon.</p></div></main></div>`;
     return;
+  }
+  // The magic-link screen stays reachable (header button, failed verify links).
+  if (new URLSearchParams(location.search).get('login') === 'invalid') { renderLogin(); return; }
+
+  // Personal agenda: server for signed-in users, localStorage for guests;
+  // non-empty guest items are merged into the account once, then cleared.
+  try {
+    if (S.user) {
+      const guestHadItems = Object.keys(readLocalAgenda()).length > 0;
+      S.agenda = await mergeGuestAgenda(S.eventSlug);
+      S.saved = Object.keys(S.agenda);
+      if (guestHadItems) toast(T('agendaMerged'));
+    } else {
+      applyAgenda(readLocalAgenda());
+    }
+  } catch {
+    applyAgenda(readLocalAgenda());
   }
 
   // live captions ticker
@@ -629,6 +746,12 @@ async function boot() {
   if (params.get('s')) S.detail = params.get('s');
 
   render();
+
+  // Optional realtime layer (live-sync.js lands with a later task):
+  // subscribe only when the module is present.
+  import('./live-sync.js')
+    .then((m) => m.subscribe?.({ slug: S.eventSlug, onChange: () => render() }))
+    .catch(() => { /* not present yet */ });
 }
 
 boot();

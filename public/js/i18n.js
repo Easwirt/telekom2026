@@ -1,6 +1,8 @@
 /* Evvy i18n — EN/SK/DE strings shared by the app, login, hub and admin UI.
    Static pages mark elements with [data-i18n] and call applyI18n(lang). */
 
+import { ATTENDEE_I18N } from './i18n/attendee.js';
+
 export const I18N = {
   en: { home: 'Home', agenda: 'Agenda', map: 'Map', ask: 'Ask', me: 'Me', now: 'Happening now', next: 'Up next', before: 'Before event', live: 'Live', after: 'After event',
     countdown: 'Event starts in', planDay: 'Plan your day', mine: 'My agenda', all: 'All', add: 'Add to my agenda', remove: 'Remove from my agenda',
@@ -63,6 +65,8 @@ export const I18N = {
     subRegister: 'Ticket + QR-Code', subLive: 'Fragen, Reaktionen, Durchsagen', subQuiz: 'Live-Quiz und Umfragen', subChat: 'Event-Kanäle', subAssistant: 'Fragen Sie den Event-Assistenten', subMap: 'Grundriss und Räume',
     subScan: 'Tickets scannen', subBigscreen: 'Projektion der Quiz-Ergebnisse', subStats: 'Check-ins und Aktivität', subAdmin: 'Events und Konfiguration', subAiAdmin: 'Entwürfe für Agenda, Quiz und Seiten' }
 };
+
+for (const [lang, dict] of Object.entries(ATTENDEE_I18N)) Object.assign(I18N[lang] ??= {}, dict);
 
 export const LANGS = ['en', 'sk', 'de'];
 

@@ -75,19 +75,20 @@ async function importEventConfigTx(client, config, { slug, status = 'draft' } = 
 
   const speakers = Array.isArray(config.speakers) ? config.speakers : [];
   for (const [ordinal, speaker] of speakers.entries()) {
-    await client.query(
-      `insert into speakers (event_id, id, ordinal, name, role, bio, lang)
-       values ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        eventId,
-        requireItemId('speakers', speaker, ordinal),
-        ordinal,
-        speaker.name ?? '',
-        speaker.role ?? null,
-        speaker.bio ?? null,
-        speaker.lang ?? 'en',
-      ]
-    );
+      await client.query(
+        `insert into speakers (event_id, id, ordinal, name, role, bio, lang, photo_url)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          eventId,
+          requireItemId('speakers', speaker, ordinal),
+          ordinal,
+          speaker.name ?? '',
+          speaker.role ?? null,
+          speaker.bio ?? null,
+          speaker.lang ?? 'en',
+          speaker.photo_url ?? null,
+        ]
+      );
   }
 
   const sessions = Array.isArray(config.sessions) ? config.sessions : [];
@@ -177,7 +178,7 @@ export async function getEventConfig(pool, slugOrId) {
     ),
     entrance: raw.entrance,
     speakers: speakers.rows.map((s) =>
-      compact({ id: s.id, name: s.name, role: s.role, bio: s.bio, lang: s.lang })
+      compact({ id: s.id, name: s.name, role: s.role, bio: s.bio, lang: s.lang, photo_url: s.photo_url })
     ),
     sessions: sessions.rows.map((s) =>
       compact({ id: s.id, title: s.title, start: s.start, end: s.end, room: s.room, speakers: s.speakers, tags: s.tags, desc: s.desc })

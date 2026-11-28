@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server/index.js",
     "migrate": "node server/migrate.js",
-    "test": "node --test \"server/test/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"server/test/*.test.js\""
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

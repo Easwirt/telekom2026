@@ -50,8 +50,13 @@
 
 <script type="module">
   // Read-only projector view (task 07): no login, everything comes from the
-  // public read endpoints, refreshed by polling every 2 seconds.
+  // public read endpoints, refreshed by polling every 2 seconds. Task 12:
+  // the event's accent colour is applied from its config via the shared
+  // applyAccent() helper.
+  import { applyAccent } from '/js/accent.js';
+
   const $ = (sel) => document.querySelector(sel);
+  const DEFAULT_ACCENT = '#E20074';
   let slug = null;
   let quizId = null;
 
@@ -74,6 +79,15 @@
     $('#event-name').textContent = event?.name ?? slug;
     document.title = `Evvy Big Screen · ${event?.name ?? slug}`;
     return true;
+  }
+
+  // Best-effort theming: a missing/failed config just keeps the default accent.
+  async function applyEventAccent() {
+    if (!slug) return;
+    try {
+      const config = await api(`/api/events/${encodeURIComponent(slug)}/config`);
+      applyAccent(config?.event?.accent || DEFAULT_ACCENT);
+    } catch { /* keep default accent */ }
   }
 
   function showWaiting(text) {
@@ -174,6 +188,7 @@
   async function boot() {
     try {
       if (await pickEvent()) {
+        applyEventAccent();
         await refresh();
         setInterval(refresh, 2000);
       } else {

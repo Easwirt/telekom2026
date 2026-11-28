@@ -143,7 +143,10 @@ function detectLang() {
 
 function applyI18n() {
   document.documentElement.lang = lang;
-  $('#lang').value = lang;
+  // ai-admin/block-page render into #ai-root/#page-root and have no #lang
+  // select — only touch it when it exists.
+  const langSel = $('#lang');
+  if (langSel) langSel.value = lang;
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
 }

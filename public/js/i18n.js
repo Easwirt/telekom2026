@@ -18,7 +18,10 @@ export const I18N = {
     adminTitle: 'Event admin', adminHint: 'Create events, edit the JSON config, publish.', createEvent: 'Create event', name: 'Name', slug: 'Slug',
     date: 'Date', create: 'Create', published: 'Published', draft: 'Draft', publish: 'Publish', unpublish: 'Unpublish', saveConfig: 'Save config',
     editConfig: 'Edit config', configSaved: 'Config saved ✓', jsonError: 'Invalid JSON', adminOnly: 'Admins only — sign in with an admin account.',
-    goLogin: 'Go to sign in', backToHub: 'Hub', loading: 'Loading…', created: 'Event created ✓', statusPublished: 'Published ✓', statusDraft: 'Moved back to draft ✓' },
+    goLogin: 'Go to sign in', backToHub: 'Hub', loading: 'Loading…', created: 'Event created ✓', statusPublished: 'Published ✓', statusDraft: 'Moved back to draft ✓',
+    hubAttendees: 'Attendees', hubStaff: 'Staff', hubOrganisers: 'Organisers',
+    subRegister: 'Ticket + QR code', subLive: 'Q&A, reactions, announcements', subQuiz: 'Live quiz and polls', subChat: 'Event channels', subAssistant: 'Ask the event AI', subMap: 'Floor plan and rooms',
+    subScan: 'Scan attendee tickets', subBigscreen: 'Projector view for quiz results', subStats: 'Check-ins and engagement', subAdmin: 'Events and config', subAiAdmin: 'Draft agendas, quizzes, pages' },
   sk: { home: 'Domov', agenda: 'Program', map: 'Mapa', ask: 'Opýtaj sa', me: 'Ja', now: 'Práve prebieha', next: 'Nasleduje', before: 'Pred podujatím', live: 'Naživo', after: 'Po podujatí',
     countdown: 'Podujatie začína o', planDay: 'Naplánujte si deň', mine: 'Môj program', all: 'Všetko', add: 'Pridať do programu', remove: 'Odobrať z programu',
     conflict: 'Časový konflikt s', parallel: 'Paralelne — vyberte jednu', minLeft: 'min zostáva', startsIn: 'začína o', min: 'min', room: 'Miestnosť', speakers: 'Rečníci',
@@ -35,7 +38,10 @@ export const I18N = {
     adminTitle: 'Administrácia podujatí', adminHint: 'Vytvárajte podujatia, upravujte JSON konfiguráciu, publikujte.', createEvent: 'Vytvoriť podujatie', name: 'Názov', slug: 'Slug',
     date: 'Dátum', create: 'Vytvoriť', published: 'Publikované', draft: 'Koncept', publish: 'Publikovať', unpublish: 'Zrušiť publikovanie', saveConfig: 'Uložiť konfiguráciu',
     editConfig: 'Upraviť konfiguráciu', configSaved: 'Konfigurácia uložená ✓', jsonError: 'Neplatný JSON', adminOnly: 'Len pre administrátorov — prihláste sa admin účtom.',
-    goLogin: 'Na prihlásenie', backToHub: 'Rozbočovač', loading: 'Načítavam…', created: 'Podujatie vytvorené ✓', statusPublished: 'Publikované ✓', statusDraft: 'Vrátené na koncept ✓' },
+    goLogin: 'Na prihlásenie', backToHub: 'Rozbočovač', loading: 'Načítavam…', created: 'Podujatie vytvorené ✓', statusPublished: 'Publikované ✓', statusDraft: 'Vrátené na koncept ✓',
+    hubAttendees: 'Návštevníci', hubStaff: 'Personál', hubOrganisers: 'Organizátori',
+    subRegister: 'Vstupenka + QR kód', subLive: 'Otázky, reakcie, oznamy', subQuiz: 'Kvíz a hlasovania naživo', subChat: 'Kanály podujatia', subAssistant: 'Opýtajte sa AI asistenta', subMap: 'Mapa a miestnosti',
+    subScan: 'Skenovanie vstupeniek', subBigscreen: 'Premietanie výsledkov kvízu', subStats: 'Check-iny a aktivita', subAdmin: 'Podujatia a konfigurácia', subAiAdmin: 'Návrhy programu, kvízov a stránok' },
   de: { home: 'Start', agenda: 'Programm', map: 'Karte', ask: 'Fragen', me: 'Ich', now: 'Läuft gerade', next: 'Als Nächstes', before: 'Vor dem Event', live: 'Live', after: 'Nach dem Event',
     countdown: 'Das Event beginnt in', planDay: 'Tag planen', mine: 'Mein Programm', all: 'Alle', add: 'Zu meinem Programm', remove: 'Entfernen',
     conflict: 'Zeitkonflikt mit', parallel: 'Parallel — eine wählen', minLeft: 'Min übrig', startsIn: 'beginnt in', min: 'Min', room: 'Raum', speakers: 'Sprecher',
@@ -52,7 +58,10 @@ export const I18N = {
     adminTitle: 'Event-Verwaltung', adminHint: 'Events anlegen, JSON-Konfiguration bearbeiten, veröffentlichen.', createEvent: 'Event anlegen', name: 'Name', slug: 'Slug',
     date: 'Datum', create: 'Anlegen', published: 'Veröffentlicht', draft: 'Entwurf', publish: 'Veröffentlichen', unpublish: 'Zurückziehen', saveConfig: 'Konfiguration speichern',
     editConfig: 'Konfiguration bearbeiten', configSaved: 'Konfiguration gespeichert ✓', jsonError: 'Ungültiges JSON', adminOnly: 'Nur für Admins — melden Sie sich mit einem Admin-Konto an.',
-    goLogin: 'Zur Anmeldung', backToHub: 'Hub', loading: 'Lädt…', created: 'Event angelegt ✓', statusPublished: 'Veröffentlicht ✓', statusDraft: 'Zurück zum Entwurf ✓' }
+    goLogin: 'Zur Anmeldung', backToHub: 'Hub', loading: 'Lädt…', created: 'Event angelegt ✓', statusPublished: 'Veröffentlicht ✓', statusDraft: 'Zurück zum Entwurf ✓',
+    hubAttendees: 'Teilnehmer', hubStaff: 'Team', hubOrganisers: 'Organisatoren',
+    subRegister: 'Ticket + QR-Code', subLive: 'Fragen, Reaktionen, Durchsagen', subQuiz: 'Live-Quiz und Umfragen', subChat: 'Event-Kanäle', subAssistant: 'Fragen Sie den Event-Assistenten', subMap: 'Grundriss und Räume',
+    subScan: 'Tickets scannen', subBigscreen: 'Projektion der Quiz-Ergebnisse', subStats: 'Check-ins und Aktivität', subAdmin: 'Events und Konfiguration', subAiAdmin: 'Entwürfe für Agenda, Quiz und Seiten' }
 };
 
 export const LANGS = ['en', 'sk', 'de'];

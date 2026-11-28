@@ -134,7 +134,7 @@ async function api(path, { method = 'GET', body } = {}) {
 
 function detectLang() {
   try {
-    const saved = localStorage.getItem('evvy-lang');
+    const saved = localStorage.getItem('evvy:lang');
     if (saved && I18N[saved]) return saved;
   } catch { /* ignore */ }
   const nav = (navigator.language ?? 'en').slice(0, 2);
@@ -261,7 +261,7 @@ async function bootAiAdmin() {
   try {
     me = (await api('/api/auth/me')).user;
   } catch { /* anonymous */ }
-  if (!me || me.role !== 'admin') {
+  if (!me || (me.role !== 'admin' && me.role !== 'staff')) {
     root.innerHTML = `
       <div class="card login">
         <h2 style="margin:0">${esc(t('aiAdminTitle'))}</h2>
@@ -408,6 +408,9 @@ async function bootAiAdmin() {
 
 // ---- block-page renderer --------------------------------------------------
 
+// Same allow-list as the server-side normalizeBlocks: no javascript: etc.
+const SAFE_HREF_RE = /^(?:https?:|mailto:|#|\/)/;
+
 function renderBlock(block) {
   if (block.type === 'heading') {
     const h = document.createElement('h2');
@@ -438,7 +441,8 @@ function renderBlock(block) {
   if (block.type === 'button') {
     const a = document.createElement('a');
     a.className = 'btn primary';
-    a.href = block.href || '#';
+    const href = typeof block.href === 'string' && SAFE_HREF_RE.test(block.href) ? block.href : '#';
+    a.href = href;
     a.textContent = block.label;
     return a;
   }
@@ -482,7 +486,7 @@ async function boot() {
   const page = document.body.dataset.page;
   $('#lang')?.addEventListener('change', () => {
     lang = $('#lang').value;
-    try { localStorage.setItem('evvy-lang', lang); } catch { /* ignore */ }
+    try { localStorage.setItem('evvy:lang', lang); } catch { /* ignore */ }
     location.reload();
   });
 

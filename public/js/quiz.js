@@ -101,7 +101,7 @@ const api = async (path, options = {}) => {
 // ---- i18n ---------------------------------------------------------------
 
 function detectLang() {
-  const saved = localStorage.getItem('evvy-lang');
+  const saved = localStorage.getItem('evvy:lang');
   if (saved && I18N[saved]) return saved;
   const nav = (navigator.language ?? 'en').slice(0, 2);
   return I18N[nav] ? nav : 'en';
@@ -321,7 +321,7 @@ async function boot() {
 
   $('#lang').addEventListener('change', () => {
     lang = $('#lang').value;
-    localStorage.setItem('evvy-lang', lang);
+    localStorage.setItem('evvy:lang', lang);
     applyI18n();
   });
 

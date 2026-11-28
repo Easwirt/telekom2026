@@ -79,36 +79,56 @@ export function applyI18n(lang) {
   for (const el of document.querySelectorAll('[data-setlang]')) {
     el.classList.toggle('on', el.dataset.setlang === cur);
     el.onclick = () => {
-      try { localStorage.setItem('ek:lang', JSON.stringify(el.dataset.setlang)); } catch {}
+      saveLang(el.dataset.setlang);
       applyI18n(el.dataset.setlang);
     };
   }
 }
 
-export function storedLang() {
+/* One shared storage key (plain string) for every page. The old task-04 key
+   stored JSON — it is read once for migration, then removed. */
+const KEY = 'evvy:lang';
+const LEGACY_KEY = 'ek:lang'; // old task-04 key, migrated away below
+
+function saveLang(lang) {
   try {
-    const v = JSON.parse(localStorage.getItem('ek:lang'));
-    return normalizeLang(v);
-  } catch {
-    return 'en';
-  }
+    localStorage.setItem(KEY, lang);
+    localStorage.removeItem(LEGACY_KEY);
+  } catch (e) { /* ignore */ }
 }
 
-/* --- helpers for subpages (register, scan) — merged from task 05 --- */
-const KEY = 'evvy:lang';
-
-export function getLang() {
+// Reads the stored language or migrates the legacy task-04 JSON key once.
+// Returns null when nothing (valid) is stored.
+function readStoredLang() {
   try {
     const saved = localStorage.getItem(KEY);
     if (saved && LANGS.includes(saved)) return saved;
-  } catch (e) { /* storage unavailable — fall through */ }
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const lang = normalizeLang(JSON.parse(legacy));
+      saveLang(lang);
+      return lang;
+    }
+  } catch (e) { /* storage unavailable or unparsable — fall through */ }
+  return null;
+}
+
+export function storedLang() {
+  return readStoredLang() ?? 'en';
+}
+
+/* --- helpers for subpages (register, scan) — merged from task 05 --- */
+
+export function getLang() {
+  const saved = readStoredLang();
+  if (saved) return saved;
   const nav = String(navigator.language || 'en').slice(0, 2).toLowerCase();
   return LANGS.includes(nav) ? nav : 'en';
 }
 
 export function setLang(lang) {
   if (!LANGS.includes(lang)) return;
-  try { localStorage.setItem(KEY, lang); } catch (e) { /* ignore */ }
+  saveLang(lang);
   document.documentElement.lang = lang;
 }
 

@@ -25,15 +25,24 @@ function publicQuestion(row) {
   };
 }
 
+// Live's own subpaths. The guard must match ONLY these: a bare
+// router.use('/:slug', ...) would swallow every /api/events/:slug/* request
+// passing through this router, so public GETs of routers mounted after
+// live.js returned 401 for anonymous visitors. The slug is captured (group 1,
+// req.params[0]); the trailing separator stays in a LOOKAHEAD — the router
+// rejects a use-layer whose match does not end at a path boundary.
+const LIVE_PATH = /^\/([^/]+)\/(?:questions|reactions|announcements)(?=\/|$)/;
+
 export function createLiveRouter(pool) {
   const router = Router();
 
   // Every live route needs a signed-in user and an existing event.
-  router.use('/:slug', requireAuth, async (req, res, next) => {
+  router.use(LIVE_PATH, requireAuth, async (req, res, next) => {
     try {
+      const slug = req.params[0] ?? '';
       const { rows } = await pool.query(
         'select id, slug from events where slug = $1 limit 1',
-        [req.params.slug]
+        [slug]
       );
       if (!rows[0]) return res.status(404).json({ error: 'not_found' });
       req.event = rows[0];

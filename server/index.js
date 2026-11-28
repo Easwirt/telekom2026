@@ -6,6 +6,19 @@ import { createApp } from './app.js';
 import { attachWs } from './ws.js';
 
 try {
+  // Production must never run with a missing or default session secret:
+  // cookies are signed with it, so it is the root of trust for sessions.
+  if (
+    config.env === 'production' &&
+    (!config.sessionSecret || config.sessionSecret === 'change-me')
+  ) {
+    console.error(
+      '[evvy] refusing to start: NODE_ENV=production requires a strong SESSION_SECRET ' +
+        '(openssl rand -hex 32). The dev default is not allowed.'
+    );
+    process.exit(1);
+  }
+
   const pool = createPool(config.databaseUrl);
   const { applied } = await runMigrations(pool);
   if (applied.length > 0) console.log(`[evvy] applied migrations: ${applied.join(', ')}`);

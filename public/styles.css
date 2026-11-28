@@ -141,3 +141,15 @@ nav.tabs button.on svg{color:var(--accent)}
 .ring{width:110px;height:110px}
 a{color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* stats (task 10) */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:520px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.tile .label{font-size:12px;font-weight:600;color:var(--muted)}
+.tile .value{font-family:var(--disp);font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat-table{width:100%;border-collapse:collapse;font-size:14px}
+.stat-table th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line)}
+.stat-table td{padding:10px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.stat-table tr:last-child td{border-bottom:none}
+.stat-table td.num{text-align:right;font-weight:700}

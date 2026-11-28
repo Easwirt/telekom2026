@@ -11,6 +11,9 @@ RUN npm ci --omit=dev
 COPY server ./server
 COPY public ./public
 
+# Writable uploads volume target (mounted as a named volume in prod compose).
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+
 EXPOSE 8080
 
 USER node

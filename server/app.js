@@ -12,6 +12,7 @@ import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
 import { createQuizRouter } from './routes/quiz.js';
 import { createChatRouter } from './routes/chat.js';
+import { createStatsRouter } from './routes/stats.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -45,6 +46,9 @@ export function createApp({ pool, mailer } = {}) {
   // everything they do not handle.
   app.use('/api/events', createQuizRouter(db));
   app.use('/api/events', createChatRouter(db));
+  // Stats before live: live.js guards all /:slug paths with requireAuth, and
+  // stats has its own admin-only guard (task 10).
+  app.use('/api/events', createStatsRouter(db));
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createAdminEventsRouter(db));
 

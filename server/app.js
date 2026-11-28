@@ -7,6 +7,7 @@ import { attachUser } from './auth.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createUsersRouter } from './routes/users.js';
 import { createEventsRouter } from './routes/events.js';
+import { createAdminEventsRouter } from './routes/admin-events.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -33,6 +34,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/auth', createAuthRouter(db, { mailer }));
   app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
+  app.use('/api/admin/events', createAdminEventsRouter(db));
 
   app.use(express.static(publicDir));
 

@@ -159,6 +159,15 @@ export function createAuthRouter(pool, { mailer } = {}) {
     res.json({ ok: true });
   });
 
+  // Lets the frontend detect whether the dev backdoor is enabled, so the
+  // "Dev login" button only renders when it can actually work (task 04).
+  router.get('/dev-config', (req, res) => {
+    if (process.env.AUTH_DEV_LOGIN !== '1') {
+      return res.status(404).json({ error: 'not_found' });
+    }
+    res.json({ devLogin: true });
+  });
+
   // Dev-only backdoor for verification scripts. Disabled unless
   // AUTH_DEV_LOGIN=1 (set in .env.example, force-disabled in prod compose).
   router.post('/dev-login', async (req, res, next) => {

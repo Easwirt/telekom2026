@@ -11,9 +11,9 @@ cp .env.example .env   # dev defaults work as-is; add real secrets when you have
 docker compose up -d --build
 ```
 
-- App: http://localhost:8080
+- App: http://localhost:`APP_PORT` (8080 by default, set in `.env`)
 - Mail UI (dev, Mailpit): http://localhost:8025 — dev SMTP is on port 1025
-- Postgres: port 5432 on localhost (for `npm test` and local tooling)
+- Postgres: port from `DB_PORT` in `.env` (5432 by default, for `npm test` and local tooling)
 
 Stop everything with `docker compose down` (add `-v` to also drop the database volume).
 
@@ -22,10 +22,14 @@ Stop everything with `docker compose down` (add `-v` to also drop the database v
 ```bash
 npm ci          # install dependencies
 npm test        # node --test server/test/ (needs the db from docker compose up)
-npm start       # run the server outside Docker (DATABASE_URL must point at localhost:5432)
+npm start       # run the server outside Docker (DATABASE_URL must point at localhost)
 ```
 
 The server is Node.js 24 + Express (`server/`), PostgreSQL 16 (`db` service), and plain HTML/CSS/JS served from `public/` — no build step, no framework. SQL migrations in `server/migrations/NNN_name.sql` are applied automatically on server start and tracked in `schema_migrations`.
+
+### Sign in
+
+The app has a login screen: enter your email and Evvy sends a one-time magic link (dev: Mailpit at http://localhost:8025 shows it). The very first user to sign in becomes **admin**. While `AUTH_DEV_LOGIN=1` (dev only), a "Dev login" button skips the email round-trip. The header shows the signed-in user with a sign-out button, and `hub.html` links all feature pages including the admin event editor (`admin.html`).
 
 ### URL parameters
 | Parameter | Effect |
@@ -72,14 +76,17 @@ window.EVENT_CONFIG = {
 ## Project structure
 
 ```
-server/             – Express app, pg pool, automatic migrations (Node 24, ES modules)
-server/migrations/  – SQL migrations (NNN_name.sql), applied on server start
-server/test/        – tests (node --test)
-public/             – the whole frontend, served statically by Express
-  index.html        – app shell
-  styles.css        – theme tokens (light and dark), layout
-  event.js          – event config (the only file to edit per event)
-  app.js            – rendering, state, assistant, map, live features
+server/               – Express app, pg pool, automatic migrations (Node 24, ES modules)
+server/migrations/    – SQL migrations (NNN_name.sql), applied on server start
+server/routes/        – API routers (auth, users, events, admin-events)
+server/test/          – tests (node --test)
+public/               – the whole frontend, served statically by Express
+  index.html          – app shell (loads js/main.js)
+  hub.html            – launcher page linking every feature PoC
+  admin.html          – admin event editor (list, create, JSON config, publish)
+  styles.css          – theme tokens (light and dark), Evvy branding, layout
+  event.js            – event config; now only the offline fallback / import sample
+  js/                 – ES modules: main.js (boot + views), api.js, auth.js, i18n.js, admin.js
 ```
 
 ## What the prototype fakes

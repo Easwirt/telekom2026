@@ -57,8 +57,11 @@ function timeToMin(t) {
 }
 
 // ---- validators: body -> { ok, fields?, code? } ----------------------------
+// Exported for task 31 (editor.js): the AI edit assistant applies ops through
+// the exact same validators the manual forms use. Read-only reuse — no
+// behaviour change here.
 
-function validateRoom(body, existing) {
+export function validateRoom(body, existing) {
   const fields = {};
   let r = pickString(body, 'name', 200, { required: !existing, clearable: false });
   if (!r.ok) return r;
@@ -79,7 +82,7 @@ function validateRoom(body, existing) {
   return { ok: true, fields };
 }
 
-function validateSpeaker(body, existing) {
+export function validateSpeaker(body, existing) {
   const fields = {};
   let r = pickString(body, 'name', 200, { required: !existing, clearable: false });
   if (!r.ok) return r;
@@ -110,7 +113,7 @@ function validateSpeaker(body, existing) {
   return { ok: true, fields };
 }
 
-function validateTrack(body, existing) {
+export function validateTrack(body, existing) {
   const fields = {};
   let r = pickString(body, 'name', 120, { required: !existing, clearable: false });
   if (!r.ok) return r;
@@ -129,7 +132,7 @@ function validateTrack(body, existing) {
 
 // Session fields are validated against the event's rooms/speakers/tracks,
 // and times are checked after merging with the existing row (partial PUTs).
-async function validateSession(pool, eventId, body, existing) {
+export async function validateSession(pool, eventId, body, existing) {
   const fields = {};
   let r = pickString(body, 'title', 200, { required: !existing, clearable: false });
   if (!r.ok) return r;

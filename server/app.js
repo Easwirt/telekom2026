@@ -13,6 +13,7 @@ import { createCheckinSyncRouter } from './routes/checkin-sync.js';
 import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
 import { createBuilderRouter } from './routes/builder.js';
+import { createEditorRouter } from './routes/editor.js'; // task 31
 import { createQuizRouter } from './routes/quiz.js';
 import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createAiStudioRouter } from './routes/ai-studio.js';
@@ -101,6 +102,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/admin/events', createLifecycleRouter(db)); // task 19
   app.use('/api/admin/events', createAdminQrRouter(db)); // task 19
   app.use('/api/admin/events', createBuilderRouter(db));
+  app.use('/api/admin', createEditorRouter(db)); // task 31: templates, form-editor writes, AI edit assistant
   app.use('/api/admin/ai', createAdminAiRouter(db));
   app.use('/api/admin/ai', createAiStudioRouter(db)); // task 21
   app.use('/uploads', uploadsStatic());

@@ -1,0 +1,48 @@
+{
+  "template": {
+    "id": "workshop",
+    "name": "Workshop day",
+    "description": "Hands-on workshop day with small, capacity-limited groups you sign up for."
+  },
+  "event": {
+    "name": "[ADD EVENT NAME]",
+    "tagline": "[ADD TAGLINE]",
+    "date": "",
+    "dateLabel": "[ADD DATE LABEL]",
+    "venue": { "name": "[VENUE NAME]", "address": "[VENUE ADDRESS]" },
+    "attendees": 80,
+    "accent": "#E20074",
+    "wifi": { "ssid": "[NETWORK]", "password": "[PASSWORD]" },
+    "helpdesk": "[HELPDESK PHONE]",
+    "languages": ["en"]
+  },
+  "rooms": [
+    { "id": "lab-a", "name": "[WORKSHOP ROOM A]", "building": "[BUILDING]", "floor": "Ground", "capacity": 25, "x": 8, "y": 16, "w": 40, "h": 30 },
+    { "id": "lab-b", "name": "[WORKSHOP ROOM B]", "building": "[BUILDING]", "floor": "Ground", "capacity": 25, "x": 54, "y": 16, "w": 38, "h": 30 }
+  ],
+  "entrance": { "x": 50, "y": 60, "label": "[MAIN ENTRANCE / INFO POINT]" },
+  "speakers": [
+    { "id": "coach-a", "name": "[COACH A]", "role": "[ROLE, COMPANY]", "bio": "[ADD DESCRIPTION]", "lang": "en" },
+    { "id": "coach-b", "name": "[COACH B]", "role": "[ROLE, COMPANY]", "bio": "[ADD DESCRIPTION]", "lang": "en" }
+  ],
+  "sessions": [
+    { "id": "intro", "title": "Intro & setup", "start": "09:00", "end": "09:30", "room": "lab-a", "speakers": [], "tags": ["[TAG]"],
+      "desc": "Welcome, agenda and laptop setup." },
+    { "id": "ws-a1", "title": "Hands-on block A1", "start": "09:30", "end": "11:00", "room": "lab-a", "speakers": ["coach-a"], "tags": ["[TAG]"],
+      "access": "optional", "capacity": 20,
+      "desc": "[ADD DESCRIPTION] Optional signup — seats are limited." },
+    { "id": "ws-b1", "title": "Hands-on block B1", "start": "09:30", "end": "11:00", "room": "lab-b", "speakers": ["coach-b"], "tags": ["[TAG]"],
+      "access": "optional", "capacity": 20,
+      "desc": "[ADD DESCRIPTION] Optional signup — seats are limited." },
+    { "id": "ws-a2", "title": "Hands-on block A2", "start": "13:00", "end": "15:00", "room": "lab-a", "speakers": ["coach-a"], "tags": ["[TAG]"],
+      "access": "optional", "capacity": 20,
+      "desc": "[ADD DESCRIPTION] Optional signup — seats are limited." }
+  ],
+  "registration": { "requireName": true, "requireEmail": true, "inviteOnlyCodes": [] },
+  "announcements": [
+    { "at": "08:30", "text": "[ADD WELCOME ANNOUNCEMENT]" }
+  ],
+  "people": [
+    { "name": "[ATTENDEE NAME]", "from": "[COUNTRY]", "role": "[ROLE]", "tags": ["[TAG]"], "langs": ["en"] }
+  ]
+}

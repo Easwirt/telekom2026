@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Evvy — 3D Map</title>
+  <meta name="theme-color" content="#14141B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/evvy.css">
+  <!-- three.js served locally from /vendor/three (no CDN, no build step).
+       The import map resolves the bare 'three' specifier used by the addons. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js",
+        "three/addons/": "/vendor/three/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="pagehead">
+      <a class="brand" href="/hub.html" aria-label="Evvy hub"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></a>
+      <span class="pagetitle" id="pageTitle">3D map</span>
+      <div class="actions">
+        <a class="hbtn" id="map2dLink" href="/map.html" aria-label="Open 2D map" style="text-decoration:none">2D</a>
+        <button class="hbtn" id="langBtn" aria-label="Change language">EN</button>
+      </div>
+    </header>
+    <main id="main"><p class="muted" id="status">Loading…</p></main>
+  </div>
+  <div id="sheetRoot"></div>
+  <script>
+    // Watchdog: if the 3D module graph cannot load at all (old browser, three
+    // missing), map3d.js never runs — fall back to the always-working 2D map.
+    setTimeout(() => {
+      if (!window.__evvy3dBooted) location.replace('/map.html' + location.search);
+    }, 8000);
+  </script>
+  <script type="module" src="/js/map3d.js"></script>
+</body>
+</html>

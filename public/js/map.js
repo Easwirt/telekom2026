@@ -8,6 +8,7 @@
    first room of the event — no real indoor positioning. */
 import { getLang, setLang, nextLang, api } from './i18n.js';
 import { MAP_I18N, POI_ICONS } from './i18n/map.js';
+import { MAP3D_I18N } from './i18n/map3d.js';
 import { getSession } from './auth.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -281,6 +282,7 @@ function attendeePanels() {
     </div>
     ${routeCard()}
     ${!state.route ? `<p class="muted">${t().tapHint}</p>` : ''}
+    <a class="btn block" id="view3dBtn" href="/map3d.html?e=${encodeURIComponent(state.slug)}">🧊 ${esc(MAP3D_I18N[state.lang]?.view3d ?? MAP3D_I18N.en.view3d)}</a>
     ${isAdmin() ? `<button class="btn block" id="editBtn">✏️ ${t().adminMode}</button>` : ''}`;
 }
 
@@ -360,6 +362,7 @@ function editorPanels() {
     </div>
     ${toolPanels()}
     ${mapCard()}
+    <a class="btn block" id="preview3dBtn" href="/map3d.html?e=${encodeURIComponent(state.slug)}&edit=1">🧊 ${esc(MAP3D_I18N[state.lang]?.preview3d ?? MAP3D_I18N.en.preview3d)}</a>
     <button class="btn block" id="previewBtn">👁️ ${t().preview}</button>`;
 }
 

@@ -481,8 +481,7 @@ textarea.note{min-height:72px;font-family:var(--font);font-size:var(--t-md);resi
 }
 
 /* ---------- 6b. Notification center (task 16) ---------- */
-hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}
-.switchrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:var(--tap);width:100%}
+hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}.switchrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:var(--tap);width:100%}
 .switchrow .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
 .switchrow .lbl strong{font-size:var(--t-md);font-weight:600}
 .switchrow .lbl small{color:var(--muted);font-size:var(--t-xs);line-height:1.4}
@@ -509,3 +508,15 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}
 .capview .capline .tag{align-self:flex-start}
 .capview .capwait{color:#BDBDC9;margin:0}
 .members-box{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+
+/* ---------- 3D venue map (task 28, map3d.html) ---------- */
+.glwrap{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--soft);height:min(52vh,420px);touch-action:none}
+.glwrap canvas{display:block;width:100%;height:100%}
+@media (min-width:900px){ .glwrap{height:min(58vh,560px)} }
+/* room + "you are here" labels (CSS2D objects above the canvas) */
+.r3label{font-family:var(--font);font-size:10px;font-weight:600;line-height:1.3;color:var(--ink);background:color-mix(in oklab,var(--card) 84%,transparent);border:1px solid var(--line);border-radius:var(--r-pill);padding:1px 7px;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.r3label.here{background:var(--accent);color:var(--onAccent);border-color:var(--accent)}
+/* POI emoji markers (clickable — the CSS2D overlay itself is pointer-events:none) */
+.p3label{font-size:15px;line-height:1;cursor:pointer;pointer-events:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));min-width:var(--tap);min-height:var(--tap);display:flex;align-items:center;justify-content:center}
+/* explode slider (the generic input rule would box it in) */
+input[type=range]{width:100%;min-height:var(--tap);border:none;background:transparent;padding:0;box-shadow:none;accent-color:var(--accent)}

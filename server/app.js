@@ -30,6 +30,8 @@ import { createCaptionsRouter } from './routes/captions.js';
 import { createTripRouter } from './routes/trip.js';
 import { createSpeakerRouter } from './routes/speaker.js';
 import { createOpsRouter } from './routes/ops.js';
+import { createPlatformRouter } from './routes/platform.js'; // task 25
+import { createMetricsMiddleware } from './middleware/metrics.js'; // task 25
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -43,6 +45,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(attachUser(db));
+  app.use(createMetricsMiddleware(db)); // task 25: request_metrics ring buffer (before routers)
 
   app.get('/api/health', async (req, res) => {
     try {
@@ -55,6 +58,7 @@ export function createApp({ pool, mailer } = {}) {
 
   app.use('/api/auth', createAuthRouter(db, { mailer }));
   app.use('/api/me', createMePrefsRouter(db));
+  app.use('/api/platform', createPlatformRouter(db, { mailer })); // task 25: platform admin console (admin only)
   app.use('/api/users', createUsersRouter(db));
   app.use('/api/events', createEventsRouter(db));
   app.use('/api/events', createAiEventsRouter(db));

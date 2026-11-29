@@ -113,6 +113,8 @@ public/               – the whole frontend, served statically by Express
   moderate.html       – Q&A moderation for staff/speakers/admins (task 22)
   staff-portal.html   – staff portal: duties, dashboard, issues, chat,
                         instructions (task 22)
+  platform.html       – platform admin console: events overview, organizer
+                        accounts, plans, usage, AI + system dashboards (task 25)
   css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
   styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample
@@ -138,6 +140,8 @@ These parts are simulated and would be replaced in production:
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 - Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.
 - Google-Sheets import works only for sheets shared as "anyone with the link" — the server rewrites the link to Google's CSV export URL. No OAuth, no private sheets.
+- Subscription plans (task 25) are MOCKED and labelled in the UI: Free/Pro/Enterprise only set limits (max events, max attendees, AI calls/day) and a price label — there is no billing, checkout or invoicing. The `max_events` limit is enforced when organizers create events.
+- Platform performance metrics (task 25) are collected in-process only (`request_metrics` ring buffer, last 20k API calls): uptime, DB latency, per-route p50/p95 and error rate — no Prometheus/Grafana.
 
 ## Comparison with existing tools
 

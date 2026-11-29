@@ -5,6 +5,7 @@
 import { Router } from 'express';
 import { requireRole } from '../auth.js';
 import { importEventConfig } from '../services/eventConfig.js';
+import { checkPlanLimit, setEventPlan } from './platform.js'; // task 25: mocked plan limits
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -45,8 +46,13 @@ export function createAdminEventsRouter(pool) {
       const { rows: existing } = await pool.query('select 1 from events where slug = $1', [slug]);
       if (existing[0]) return res.status(409).json({ error: 'slug_taken' });
 
+      // Task 25: validate the plan (default free) and enforce its max_events.
+      const plan = await checkPlanLimit(pool, req.body?.plan_id);
+      if (plan.error) return res.status(plan.status).json({ error: plan.error });
+
       const config = { event: { name: name.trim(), date: date ?? '' } };
       const event = await importEventConfig(pool, config, { slug, status: 'draft' });
+      await setEventPlan(pool, slug, plan.planId);
       res.status(201).json({ event: { id: event.id, slug: event.slug, name: event.name, date: event.date, status: event.status } });
     } catch (err) {
       next(err);

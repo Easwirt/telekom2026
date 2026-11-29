@@ -11,6 +11,10 @@ services:
     environment:
       NODE_ENV: production
       AUTH_DEV_LOGIN: "0"
+      # X-Forwarded-For is NOT trusted by default: here the app port is
+      # published directly, so a client could spoof it. docker-compose.caddy.yml
+      # binds the app to 127.0.0.1 and turns TRUST_PROXY on (one hop, Caddy).
+      TRUST_PROXY: ${TRUST_PROXY:-false}
     restart: unless-stopped
     volumes:
       - uploads:/app/uploads

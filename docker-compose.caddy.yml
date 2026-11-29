@@ -10,3 +10,7 @@ services:
   app:
     ports: !override
       - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      # Only Caddy can reach the app (localhost bind above), so trust its one
+      # X-Forwarded-For hop: rate limits and the audit log see real client IPs.
+      TRUST_PROXY: "1"

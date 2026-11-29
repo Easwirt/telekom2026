@@ -73,6 +73,7 @@ ssh <ssh-host> 'cd ~/evvy && docker compose -f docker-compose.yml -f docker-comp
 With `docker-compose.caddy.yml` the app port is published on `127.0.0.1`
 only — Caddy terminates TLS on 80/443 and proxies to the app container.
 Access the app at `https://$DOMAIN`; `APP_BASE_URL` must match.
+`TRUST_PROXY` is off by default (the prod override publishes the app port directly, so `X-Forwarded-For` could be spoofed). `docker-compose.caddy.yml` binds the app to `127.0.0.1` and sets `TRUST_PROXY=1`, so behind Caddy rate limits and the audit log key on the real client IP. Only set it yourself if you run your own proxy in front of a localhost-only app port.
 
 ## Rollback
 

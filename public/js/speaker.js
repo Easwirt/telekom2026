@@ -329,6 +329,7 @@ function renderMessage(text) {
 async function boot() {
   document.title = `Evvy — ${T('title')}`;
   document.getElementById('pageTitle').textContent = T('title');
+  document.getElementById('captureLink')?.replaceChildren(T('capture'));
   const langBtn = document.getElementById('langBtn');
   langBtn.textContent = getLang().toUpperCase();
   langBtn.onclick = () => {

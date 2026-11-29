@@ -12,7 +12,8 @@ export const ATTENDEE_I18N = {
     track: 'Track', topic: 'Topic', speaker: 'Speaker', filters: 'Filter',
     printAgenda: 'Print my agenda', materials: 'Materials',
     theirSessions: 'Their sessions', guestHint: 'You are browsing as a guest — sign in to keep your agenda on every device.',
-    agendaMerged: 'Welcome back — your guest agenda was merged ✓'
+    agendaMerged: 'Welcome back — your guest agenda was merged ✓',
+    map3dView: '3D view', planTrip: 'Plan my trip', openAssistant: 'Open the AI concierge'
   },
   sk: {
     planA: 'Plán A', planB: 'Plán B', planBSaved: 'Uložené ako Plán B — vyberte jedno, keď to príde',
@@ -23,7 +24,8 @@ export const ATTENDEE_I18N = {
     track: 'Línia', topic: 'Téma', speaker: 'Rečník', filters: 'Filter',
     printAgenda: 'Vytlačiť môj program', materials: 'Materiály',
     theirSessions: 'Jeho sekcie', guestHint: 'Prezeráte sa ako hosť — prihláste sa, aby ste mali program na každom zariadení.',
-    agendaMerged: 'Vitajte späť — váš hosťovský program bol zlúčený ✓'
+    agendaMerged: 'Vitajte späť — váš hosťovský program bol zlúčený ✓',
+    map3dView: '3D zobrazenie', planTrip: 'Naplánovať cestu', openAssistant: 'Otvoriť AI asistenta'
   },
   de: {
     planA: 'Plan A', planB: 'Plan B', planBSaved: 'Als Plan B gespeichert — entscheiden Sie später',
@@ -34,6 +36,7 @@ export const ATTENDEE_I18N = {
     track: 'Strang', topic: 'Thema', speaker: 'Sprecher', filters: 'Filter',
     printAgenda: 'Mein Programm drucken', materials: 'Unterlagen',
     theirSessions: 'Sessions von', guestHint: 'Sie stöbern als Gast — melden Sie sich an, um Ihr Programm auf allen Geräten zu behalten.',
-    agendaMerged: 'Willkommen zurück — Ihr Gast-Programm wurde zusammengeführt ✓'
+    agendaMerged: 'Willkommen zurück — Ihr Gast-Programm wurde zusammengeführt ✓',
+    map3dView: '3D-Ansicht', planTrip: 'Reise planen', openAssistant: 'KI-Assistent öffnen'
   }
 };

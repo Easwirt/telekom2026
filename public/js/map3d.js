@@ -60,7 +60,9 @@ const $sheetRoot = document.getElementById('sheetRoot');
 const $langBtn = document.getElementById('langBtn');
 const $title = document.getElementById('pageTitle');
 
-const t = () => ({ ...MAP3D_I18N.en, ...MAP3D_I18N[state.lang] });
+// t() returns the merged table (current language over EN); every call site
+// uses `t().key`. Rebuilt when the language changes (see the lang button).
+let t = () => ({ ...MAP3D_I18N.en, ...MAP3D_I18N[state.lang] });
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -853,6 +855,7 @@ async function main() {
   $langBtn.onclick = () => {
     state.lang = nextLang(state.lang);
     setLang(state.lang);
+    t = () => ({ ...MAP3D_I18N.en, ...MAP3D_I18N[state.lang] });
     $title.textContent = t().title;
     renderPanels();
   };

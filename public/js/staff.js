@@ -27,11 +27,8 @@ const $main = document.getElementById('main');
 const $langBtn = document.getElementById('langBtn');
 const $title = document.getElementById('pageTitle');
 
-// translator() returns a function; wrap it so `T.key` property access works.
-const t = () => {
-  const f = translator(STAFF_DICT, state.lang);
-  return new Proxy({}, { get: (_, k) => f(String(k)) });
-};
+// translator() is a callable Proxy: t('key') and t.key both work.
+const t = () => translator(STAFF_DICT, state.lang);
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

@@ -2,6 +2,7 @@ import { config } from './config.js';
 import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { seedFromEventFile } from './seed.js';
+import { refreshDemoData } from './seed-demo.js'; // task 27
 import { seedMap3d } from './seed-map3d.js';
 import { seedDemoReplay } from './seed-transcribe.js';
 import { createApp } from './app.js';
@@ -28,6 +29,17 @@ try {
 
   const seed = await seedFromEventFile(pool);
   if (seed.seeded) console.log(`[evvy] seeded event "${seed.event.slug}" from public/event.js`);
+
+  // Task 27: after a fresh (empty-DB) seed — and whenever SEED_DEMO=1 or
+  // `npm run seed:demo` is used — refresh the demo layer so every page shows
+  // meaningful content. Dev only (needs the dev-login backdoor); never
+  // touches users.
+  const demoWanted = seed.seeded || process.env.SEED_DEMO === '1';
+  if (demoWanted) {
+    const demo = await refreshDemoData(pool);
+    if (demo.seeded) console.log(`[evvy] demo data refreshed for "${demo.event.slug}" (users, agenda, Q&A, meetups, ratings, photos, pages)`);
+    else console.log(`[evvy] demo data not refreshed: ${demo.reason}`);
+  }
 
   // Task 28: 2-floor demo (stairs + elevator) so the 3D map is demonstrable.
   const m3 = await seedMap3d(pool);

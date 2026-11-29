@@ -19,11 +19,8 @@ const state = {
   eligible: false,
 };
 
-// translator() returns a function; wrap it so `T.key` property access works.
-const t = () => {
-  const f = translator(WORKSHOPS_DICT, state.lang);
-  return new Proxy({}, { get: (_, k) => f(String(k)) });
-};
+// translator() is a callable Proxy: t('key') and t.key both work.
+const t = () => translator(WORKSHOPS_DICT, state.lang);
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

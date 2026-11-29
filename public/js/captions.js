@@ -3,7 +3,7 @@
    Captions arrive over the shared /ws socket ({type:'caption'}) with polling
    as a fallback; non-matching languages are translated server-side on the
    next fetch. Staff/speaker/admin also get a caption console; admins can run
-   the scripted demo transcript (MOCKED source — no speech-to-text). */
+   the scripted demo transcript (mocked fallback — live STT comes from task 30). */
 import { api, ApiError } from './api.js';
 import { getSession, devLoginAvailable, devLogin, isEmail } from './auth.js';
 import { getLang, setLang, nextLang, translator, normalizeLang } from './i18n.js';
@@ -306,11 +306,11 @@ async function boot() {
     if (!state.sessionId) return renderError(T('notFound'));
     if (!state.user) {
       // Public read: render the attendee view, plus a small sign-in card for
-      // people who want to use the console.
+      // people who want to use the console. Guests stay on polling — the WS
+      // endpoint requires a session, so connecting here would just 401-loop.
       render();
       await poll();
       startPolling();
-      connectWs();
       renderLoginBelow();
       return;
     }

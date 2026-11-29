@@ -48,9 +48,9 @@ const $sheetRoot = document.getElementById('sheetRoot');
 const $langBtn = document.getElementById('langBtn');
 const $title = document.getElementById('pageTitle');
 
-// String table lookup: current language merged over EN, so `t().key` is
-// always a string (EN fallback) and `.replace('{n}', …)` templates work.
-const t = () => ({ ...MAP_I18N.en, ...MAP_I18N[state.lang] });
+// t() returns the merged table (current language over EN); every call site
+// uses `t().key`. Rebuilt when the language changes (app shell + editor).
+let t = () => ({ ...MAP_I18N.en, ...MAP_I18N[state.lang] });
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -909,6 +909,6 @@ async function boot() {
   }
 }
 
-$langBtn.onclick = () => { state.lang = nextLang(state.lang); setLang(state.lang); render(); };
+$langBtn.onclick = () => { state.lang = nextLang(state.lang); setLang(state.lang); t = () => ({ ...MAP_I18N.en, ...MAP_I18N[state.lang] }); render(); };
 
 boot();

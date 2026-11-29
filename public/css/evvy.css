@@ -141,7 +141,7 @@ main{flex:1 1 auto;padding:var(--s4) var(--s4) 104px;display:flex;flex-direction
 
 /* demo controls (attendee prototype) */
 .demobar{background:var(--card);border-bottom:1px solid var(--line);padding:6px var(--s4);display:flex;gap:var(--s2) var(--s3);align-items:center;flex-wrap:wrap;font-size:var(--t-xs);color:var(--muted)}
-.demobar input[type=range]{flex:1 1 140px;accent-color:var(--accent);min-height:32px}
+.demobar input[type=range]{flex:1 1 140px;accent-color:var(--accent);min-height:44px}
 .demobar strong{color:var(--ink);font-variant-numeric:tabular-nums}
 .demobar a.chip{text-decoration:none;color:var(--ink)}
 
@@ -203,7 +203,7 @@ header.top select option{background:#17171F;color:#F3F3F7}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:default;transform:none}
 .btn.icon{padding:0;width:var(--tap)}
 /* chips: selectable filters, suggestions, tags-as-buttons (36px visual, 44px hit) */
-.chip{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--t-sm);font-weight:600;min-height:36px;line-height:1.2;text-align:center}
+.chip{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--t-sm);font-weight:600;min-height:44px;line-height:1.2;text-align:center}
 .chip::before{content:"";position:absolute;inset:-4px 0}
 .chip:hover{background:var(--soft)}
 .chip.on,.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -232,6 +232,8 @@ header.top select option{background:#17171F;color:#F3F3F7}
 .hublink span.sub{display:block;font-weight:400;font-size:var(--t-xs);color:var(--muted);margin-top:2px}
 .hublink:hover{border-color:var(--accent-line)}
 .hublink.primary{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+/* The pink card's subtitle must keep contrast on the accent background. */
+.hublink.primary span.sub{color:var(--onAccent);opacity:.85}
 .hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s2)}
 .eventrow{display:flex;align-items:center;gap:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;min-height:60px}
 .eventrow:hover{border-color:var(--line2)}
@@ -485,13 +487,16 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}.switchr
 .switchrow .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
 .switchrow .lbl strong{font-size:var(--t-md);font-weight:600}
 .switchrow .lbl small{color:var(--muted);font-size:var(--t-xs);line-height:1.4}
-.switch{position:relative;flex:0 0 auto;width:52px;min-height:32px;height:32px;padding:0;border-radius:999px;border:1px solid var(--line2);background:var(--soft2);transition:background .15s var(--ease),border-color .15s var(--ease)}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line2);transition:transform .15s var(--ease)}
-.switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
-.switch[aria-checked="true"]::after{transform:translateX(20px);background:#fff;border-color:transparent}
+/* The switch keeps its 52x32 track look, but the button itself is 44px tall
+   (WCAG 2.2 AA tap target): the track is the ::before layer. */
+.switch{position:relative;flex:0 0 auto;width:52px;min-height:44px;height:44px;padding:0;border:none;background:transparent;border-radius:999px}
+.switch::before{content:"";position:absolute;top:50%;left:0;transform:translateY(-50%);width:52px;height:32px;border-radius:999px;border:1px solid var(--line2);background:var(--soft2);transition:background .15s var(--ease),border-color .15s var(--ease)}
+.switch::after{content:"";position:absolute;top:50%;transform:translate(3px,-50%);width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line2);transition:transform .15s var(--ease)}
+.switch[aria-checked="true"]::before{background:var(--accent);border-color:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translate(25px,-50%);background:#fff;border-color:transparent}
 .item.notif{gap:8px}
 .item.notif.unread{border-color:var(--accent-line);box-shadow:inset 0 0 0 .5px var(--accent-line),var(--sh-1)}
-.small-btn{min-height:36px;padding:4px 14px;font-size:var(--t-sm)}
+.small-btn{min-height:44px;padding:4px 14px;font-size:var(--t-sm)}
 /* ---------- task 19: event lifecycle (preview ribbon, dry-run tables) ---------- */
 .preview-ribbon{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:8px;min-height:32px;padding:6px 12px;background:repeating-linear-gradient(45deg,var(--accent),var(--accent) 12px,color-mix(in oklab,var(--accent) 78%,#000) 12px,color-mix(in oklab,var(--accent) 78%,#000) 24px);color:#fff;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-align:center;box-shadow:var(--shadow,0 2px 10px rgb(0 0 0/.2))}
 .lctable{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
@@ -601,3 +606,10 @@ input[type=range]{width:100%;min-height:var(--tap);border:none;background:transp
 /* AI summary + quotes */
 .summary{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .quote{margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--soft);border-radius:0 var(--r-md) var(--r-md) 0;font-size:var(--t-sm)}
+/* nav strip (task 27): slim link bar injected by js/nav.js on pages with no
+   header link; 44px targets, matches the pagehead/hbtn look */
+.navstrip{display:flex;gap:var(--s2);align-items:center;padding:6px var(--s4);border-bottom:1px solid var(--line);background:var(--card)}
+.navstrip a{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 14px;border-radius:var(--r-pill);color:var(--ink);text-decoration:none;font-weight:600;font-size:var(--t-sm)}
+.navstrip a:hover{background:var(--soft)}
+.navstrip a[aria-current="page"]{background:var(--accent-soft);color:var(--accent-ink)}
+.navstrip a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

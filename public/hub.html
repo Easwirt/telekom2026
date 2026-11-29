@@ -12,52 +12,79 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/evvy.css">
 </head>
-<body>
+<body data-page="hub">
 <div class="page">
   <header class="pagehead">
     <a class="brand" href="/hub.html" aria-label="Evvy hub"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></a>
     <div class="actions" role="group" aria-label="Language">
-      <button class="hbtn" data-setlang="en">EN</button>
-      <button class="hbtn" data-setlang="sk">SK</button>
-      <button class="hbtn" data-setlang="de">DE</button>
+      <button class="hbtn" data-setlang="en" aria-pressed="true">EN</button>
+      <button class="hbtn" data-setlang="sk" aria-pressed="false">SK</button>
+      <button class="hbtn" data-setlang="de" aria-pressed="false">DE</button>
     </div>
   </header>
   <main>
     <h1 data-i18n="hubTitle">Evvy hub</h1>
     <p class="muted" data-i18n="hubHint">One link for everything at the event.</p>
+    <p class="small muted" id="hubWho" data-i18n="roleGuest">Browsing as guest</p>
 
     <a class="hublink primary" href="/">
-      <span data-i18n="openApp">Open app</span>
+      <span><span data-i18n="openApp">Open app</span><span class="sub" data-i18n="subOpenApp">Agenda, live view, networking</span></span>
       <span aria-hidden="true">→</span>
     </a>
 
-    <h3 data-i18n="hubAttendees">Attendees</h3>
-    <div class="hubgrid">
-      <a class="hublink" href="/register.html"><span>Registration<span class="sub" data-i18n="subRegister">Ticket + QR code</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/live.html"><span>Live session<span class="sub" data-i18n="subLive">Q&amp;A, reactions, announcements</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/play.html"><span>Quiz<span class="sub" data-i18n="subQuiz">Live quiz and polls</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/chat.html"><span>Chat<span class="sub" data-i18n="subChat">Event channels</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/assistant.html"><span>Assistant<span class="sub" data-i18n="subAssistant">Ask the event AI</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/map.html"><span>Map<span class="sub" data-i18n="subMap">Floor plan and rooms</span></span><span aria-hidden="true">→</span></a>
+    <h2 data-i18n="sectionAttendee">Attendees</h2>
+    <div class="hubgrid" data-hub-section="attendee">
+      <a class="hublink" href="/notifications.html"><span><span data-i18n="notifications">Notifications</span><span class="sub" data-i18n="subNotifications">Schedule changes and reminders</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/map.html"><span><span data-i18n="map">Venue map</span><span class="sub" data-i18n="subMap">Floor plan, rooms, routes</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/map3d.html"><span><span data-i18n="map3d">3D venue map</span><span class="sub" data-i18n="subMap3d">Walk a route across floors</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/room.html"><span><span data-i18n="roomFinder">Room finder</span><span class="sub" data-i18n="subRoomFinder">Open a room page by name or QR</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/register.html"><span><span data-i18n="register">Registration</span><span class="sub" data-i18n="subRegister">Workshops, ticket + QR code</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/live.html"><span><span data-i18n="live">Live session</span><span class="sub" data-i18n="subLive">Q&amp;A, reactions, announcements</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/play.html"><span><span data-i18n="quiz">Quiz &amp; polls</span><span class="sub" data-i18n="subQuiz">Live quiz and polls</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/chat.html"><span><span data-i18n="chat">Chat</span><span class="sub" data-i18n="subChat">Event channels</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/captions.html"><span><span data-i18n="captions">Live captions</span><span class="sub" data-i18n="subCaptions">Translated captions per session</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/networking.html"><span><span data-i18n="networking">Networking</span><span class="sub" data-i18n="subNetworking">Meetups and lunch tables</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/assistant.html"><span><span data-i18n="assistant">Assistant</span><span class="sub" data-i18n="subAssistant">Ask the event AI</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/trip.html"><span><span data-i18n="trip">Trip planner</span><span class="sub" data-i18n="subTrip">Door-to-door route, weather, hotels</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/replay.html"><span><span data-i18n="replays">Replays</span><span class="sub" data-i18n="subReplays">Session recordings with transcript</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/recap.html"><span><span data-i18n="recap">My recap</span><span class="sub" data-i18n="subRecap">Slides, photos, replays, feedback</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/privacy.html"><span><span data-i18n="privacy">Privacy &amp; my data</span><span class="sub" data-i18n="subPrivacy">Export or delete your data</span></span><span aria-hidden="true">→</span></a>
     </div>
 
-    <h3 data-i18n="hubStaff">Staff</h3>
-    <div class="hubgrid">
-      <a class="hublink" href="/scan.html"><span>Check-in scanner<span class="sub" data-i18n="subScan">Scan attendee tickets</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/bigscreen.html"><span>Big screen<span class="sub" data-i18n="subBigscreen">Projector view for quiz results</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/stats.html"><span>Stats<span class="sub" data-i18n="subStats">Check-ins and engagement</span></span><span aria-hidden="true">→</span></a>
+    <h2 data-i18n="sectionStaff">Staff</h2>
+    <div class="hubgrid" data-hub-section="staff">
+      <a class="hublink" href="/scan.html" data-roles="staff admin"><span><span data-i18n="scan">Check-in scanner</span><span class="sub" data-i18n="subScan">Scan attendee tickets</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/staff.html" data-roles="staff admin"><span><span data-i18n="regDesk">Registration desk</span><span class="sub" data-i18n="subRegDesk">Search, walk-ins, capacities</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/staff-portal.html" data-roles="staff admin"><span><span data-i18n="staffPortal">Staff portal</span><span class="sub" data-i18n="subStaffPortal">Duties, dashboard, issues, chat</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/moderate.html" data-roles="staff admin speaker"><span><span data-i18n="moderate">Q&amp;A moderation</span><span class="sub" data-i18n="subModerate">Approve, hide and answer questions</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/bigscreen.html"><span><span data-i18n="bigscreen">Big screen</span><span class="sub" data-i18n="subBigscreen">Projector view for quiz results</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/transcribe.html" data-roles="staff admin speaker"><span><span data-i18n="capture">Live transcription</span><span class="sub" data-i18n="subCapture">Record the room mic for captions</span></span><span aria-hidden="true">→</span></a>
     </div>
 
-    <h3 data-i18n="hubOrganisers">Organisers</h3>
-    <div class="hubgrid">
-      <a class="hublink" href="/admin.html"><span><span data-i18n="admin">Admin</span><span class="sub" data-i18n="subAdmin">Events and config</span></span><span aria-hidden="true">→</span></a>
-      <a class="hublink" href="/ai-admin.html"><span>AI admin<span class="sub" data-i18n="subAiAdmin">Draft agendas, quizzes, pages</span></span><span aria-hidden="true">→</span></a>
+    <h2 data-i18n="sectionSpeaker">Speakers</h2>
+    <div class="hubgrid" data-hub-section="speaker">
+      <a class="hublink" href="/speaker.html" data-roles="speaker admin"><span><span data-i18n="speakerDesk">My speaker page</span><span class="sub" data-i18n="subSpeakerDesk">Sessions, slides, questions</span></span><span aria-hidden="true">→</span></a>
+    </div>
+
+    <h2 data-i18n="sectionOrganizer">Organisers</h2>
+    <div class="hubgrid" data-hub-section="organizer">
+      <a class="hublink" href="/organizer.html" data-roles="admin"><span><span data-i18n="organizerDesk">Organizer dashboard</span><span class="sub" data-i18n="subOrganizerDesk">Live interest and occupancy</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/events-admin.html" data-roles="admin"><span><span data-i18n="eventsAdmin">Event lifecycle</span><span class="sub" data-i18n="subEventsAdmin">Create, duplicate, import, brand, QR</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/map.html?admin=1" data-roles="admin"><span><span data-i18n="mapEditor">Map editor</span><span class="sub" data-i18n="subMapEditor">Floors, rooms, paths, POIs</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/ai-studio.html" data-roles="staff admin"><span><span data-i18n="aiStudio">AI studio</span><span class="sub" data-i18n="subAiStudio">Checks, drafts, translations</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/admin.html" data-roles="admin"><span><span data-i18n="configEditor">Config editor</span><span class="sub" data-i18n="subConfigEditor">Edit the JSON config live</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/ai-admin.html" data-roles="admin"><span><span data-i18n="aiAdmin">AI admin</span><span class="sub" data-i18n="subAiAdmin">Draft agendas, quizzes, pages</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/stats.html" data-roles="admin"><span><span data-i18n="stats">Statistics</span><span class="sub" data-i18n="subStats">Check-ins and engagement</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/feedback-admin.html" data-roles="admin"><span><span data-i18n="feedbackAdmin">Feedback admin</span><span class="sub" data-i18n="subFeedbackAdmin">Ratings, survey, recordings, photos</span></span><span aria-hidden="true">→</span></a>
+      <a class="hublink" href="/privacy-admin.html" data-roles="admin"><span><span data-i18n="privacyAdmin">Privacy admin</span><span class="sub" data-i18n="subPrivacyAdmin">Deletion queue, retention, audit</span></span><span aria-hidden="true">→</span></a>
+    </div>
+
+    <h2 data-i18n="sectionPlatform">Platform</h2>
+    <div class="hubgrid" data-hub-section="platform">
+      <a class="hublink" href="/platform.html" data-roles="admin"><span><span data-i18n="platform">Platform console</span><span class="sub" data-i18n="subPlatform">Events, organizers, plans, usage</span></span><span aria-hidden="true">→</span></a>
     </div>
   </main>
 </div>
-<script type="module">
-  import { applyI18n, storedLang } from '/js/i18n.js';
-  applyI18n(storedLang());
-</script>
+<script type="module" src="/js/hub.js"></script>
 </body>
 </html>

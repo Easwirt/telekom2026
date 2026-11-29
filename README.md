@@ -23,13 +23,42 @@ Stop everything with `docker compose down` (add `-v` to also drop the database v
 npm ci          # install dependencies
 npm test        # node --test server/test/ (needs the db from docker compose up)
 npm start       # run the server outside Docker (DATABASE_URL must point at localhost)
+bash scripts/smoke.sh   # end-to-end smoke: every page + one API per router (uses APP_PORT)
+node scripts/smoke.mjs  # browser smoke (playwright): every page at 375/1280 + docs/screens/ slots
 ```
+
+Notes: the browser smoke needs playwright + Chromium — install it inside the
+playwright docker image (`docker run --rm --network <compose-net> … sh -c 'npm i -s playwright@1.49.1 && node scripts/smoke.mjs'`), never into this repo. Guest pages probe `GET /api/auth/me`, which answers 401 when signed out — the browser prints that as a console line; it is the expected "not signed in" signal (all pages handle it), not an error.
 
 The server is Node.js 24 + Express (`server/`), PostgreSQL 16 (`db` service), and plain HTML/CSS/JS served from `public/` — no build step, no framework. SQL migrations in `server/migrations/NNN_name.sql` are applied automatically on server start and tracked in `schema_migrations`.
 
+### Demo data
+
+A fresh database seeds itself from `public/event.js` on first start (plus the 3D demo map, a demo replay and a saved trip plan for the demo attendee). To refresh the whole demo layer on an existing database — re-import `event.js` into `tech-forward` and re-seed the demo cast, tickets, agenda, Q&A, meetups, ratings, photos, staff duties, pages and the trip (users are never deleted):
+
+```bash
+docker compose exec app npm run seed:demo   # or: set SEED_DEMO=1 in .env (runs on every dev start)
+```
+
+Dev only — needs `AUTH_DEV_LOGIN=1`; production ignores both paths.
+
 ### Sign in
 
-The app has a login screen: enter your email and Evvy sends a one-time magic link (dev: Mailpit at http://localhost:8025 shows it). The very first user to sign in becomes **admin**. While `AUTH_DEV_LOGIN=1` (dev only), a "Dev login" button skips the email round-trip. The header shows the signed-in user with a sign-out button, and `hub.html` links all feature pages including the admin event editor (`admin.html`).
+
+The app has a login screen: enter your email and Evvy sends a one-time magic link (dev: Mailpit at http://localhost:8025 shows it). The very first user to sign in becomes **admin**. While `AUTH_DEV_LOGIN=1` (dev only), a "Dev login" button skips the email round-trip. The header shows the signed-in user with a sign-out button, and `hub.html` is the role-aware launcher that links every feature page (attendee, staff, speaker, organizer, platform).
+
+### Demo logins (dev only, seeded demo data)
+
+`docker compose exec app npm run seed:demo` (or a fresh empty database, or `SEED_DEMO=1`) seeds one account per role plus demo content — tickets, a clashing personal agenda, Q&A, meetups, ratings, photos, an active quiz, a staff issue, an FAQ + sponsors page and a demo replay:
+
+| Role | Email (magic link / dev login) | What it opens |
+|---|---|---|
+| Admin | `admin@example.com` | organizer dashboard, events-admin, stats, platform console |
+| Staff | `staff@example.com` | registration desk, scanner, staff portal, moderation |
+| Speaker | `speaker@example.com` | speaker page (linked to the keynote slot), materials, Q&A |
+| Attendee | `attendee@example.com` | the attendee app with agenda, ticket, chat, recap |
+
+Roles are seeded deterministically by the demo refresh; passwords don't exist — sign in via the magic link or the dev-login button. `hub.html` hides what the signed-in role cannot open.
 
 ### URL parameters
 | Parameter | Effect |
@@ -37,6 +66,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 | `?t=11:50` | Start at a given demo time |
 | `?live=1` | Follow the real clock instead of the demo slider |
 | `?s=b1` | Open a session directly (for QR codes on room signs) |
+| `?e=<slug>` / `?event=<slug>` | Open a specific event (subpages accept either) |
 
 ## Features
 
@@ -126,12 +156,12 @@ public/               – the whole frontend, served statically by Express
 scripts/              – ops helpers; trip-playwright.cjs = browser check for the trip planner
 ```
 
-## What the prototype fakes
+## What is real vs mocked
 
-These parts are simulated and would be replaced in production:
+These parts are simulated and would be replaced in production (the full per-story status with evidence lives in `.claude/STORY_COVERAGE.md`):
 - Room occupancy is simulated. In production it would come from check-ins or sensors.
-- The caption source is MOCKED (labelled in the UI): staff type lines or admins run a scripted 12-line demo transcript — there is no audio capture or speech-to-text. Translation to the viewer language is real (server-side via the configured LLM fast model, cached per caption) and falls back to the original text with an "original" badge when the LLM is unavailable.
-- The assistant matches keywords. In production it would call a language model.
+- Caption sources: real browser-mic capture + server/browser speech-to-text (task 30) where available; otherwise the staff-typed lines / scripted demo transcript, which are MOCKED (labelled in the UI). Translation to the viewer language is real (server-side via the configured LLM fast model, cached per caption) and falls back to the original text with an "original" badge when the LLM is unavailable.
+- The assistant page (`assistant.html`) is **LLM-backed**: it sends the question plus event context to the configured model, validates every suggested link against the DB and renders verified deep links. Trivial config questions (Wi-Fi, help desk) and cached questions never reach the LLM. Only the in-app **Ask tab** is the keyword-based PoC fallback.
 - Trip planner: hotel/restaurant/parking suggestions come from OpenStreetMap (names and positions only — no availability or prices), public-transport and flight times are estimated (no free timetable API), and weather is shown when the event date is inside the forecast horizon.
 - "Quiz from material" in the AI studio works with **pasted text only**: loading an uploaded `.txt` by material ID needs the materials store (a later task) and returns `material_unavailable` — labelled as mocked in the UI.
 - With no `LLM_API_KEY` configured, the AI endpoints return 503 `llm_unavailable` while the deterministic checks and config-based answers still work.
@@ -140,13 +170,13 @@ These parts are simulated and would be replaced in production:
 - Invite-only sessions use a shared invite code from the event config (`registration.inviteOnlyCodes[]`). There are no per-person invitations — in production each guest would get a personal code.
 - Registration requirements (`requireName`, `requireEmail`) are read from the event config and enforced at signup; walk-in registrations don't send emails beyond the existing ticket mailer.
 - Offline ticket validation uses a roster the staff device downloaded earlier (PoC trust model: the roster lives in the staff browser's local storage). In production it would be scoped, encrypted and refreshed per shift.
-- The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
-- Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.
+- Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push.
 - Google-Sheets import works only for sheets shared as "anyone with the link" — the server rewrites the link to Google's CSV export URL. No OAuth, no private sheets.
 - Subscription plans (task 25) are MOCKED and labelled in the UI: Free/Pro/Enterprise only set limits (max events, max attendees, AI calls/day) and a price label — there is no billing, checkout or invoicing. The `max_events` limit is enforced when organizers create events.
 - Platform performance metrics (task 25) are collected in-process only (`request_metrics` ring buffer, last 20k API calls): uptime, DB latency, per-route p50/p95 and error rate — no Prometheus/Grafana.
-- Session recordings (task 24) are external https links only, entered by admins on the feedback-admin page — nothing is recorded, hosted or transcoded (labelled in the recap UI).
+- Besides the task-30 local recordings, `recordings` can also hold external https links only, entered by admins on the feedback-admin page — external links are not validated beyond https.
 - Privacy/retention (task 26): the rate limiter is in-process (single app instance — a multi-node deployment needs a shared store), and backups are manual — `scripts/backup.sh` plus a per-event JSON download; there is no scheduler or off-site storage. The rate limit numbers (10 magic links / 15 min, 120 writes / min) and the purge window (`retention_days`, default 365) are env-free constants chosen for the PoC.
+- Demo users and demo content (task 27) are seeded only in dev (`AUTH_DEV_LOGIN=1`): `admin@example.com`, `staff@example.com`, `speaker@example.com`, `attendee@example.com` plus a handful of demo attendees with deterministic emails.
 
 ### Live transcription & session replays (task 30)
 
@@ -166,3 +196,19 @@ Task 30 replaces the scripted caption demo with **real speech-to-text** and adds
 | Sched | Agenda only | Adds live, map, networking and recap features |
 | Swapcard, Brella | Networking only | Networking linked to sessions and lunch |
 | Slido | A separate link | Q&A built into each session |
+
+## Deploying to production
+
+Use the prod override (no Mailpit, restart policies, healthchecks, forced-off dev login):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Point SMTP_HOST at a real relay, set a strong `SESSION_SECRET` (the app refuses to start in production without one), and put Caddy (optional profile) in front for auto-HTTPS with `TRUST_PROXY=1`. Full runbook: `DEPLOY.md`.
+
+## Docs & links
+
+- Story coverage with per-story evidence: `.claude/STORY_COVERAGE.md`
+- Privacy model: `docs/PRIVACY.md` · Production runbook: `DEPLOY.md`
+- Pitch video: built from the screenshots in `docs/screens/` (slot captures produced by `scripts/smoke.mjs`). The Remotion project lives in the sibling repo `../evvy-video` — copy the PNGs to `evvy-video/public/screens/` and render with `npm run render:draft` → **`../evvy-video/out/evvy-draft.mp4`** (`render:final` → `out/evvy-final.mp4`).

@@ -168,7 +168,9 @@ function assistantMessages(eventName, eventSlug, contextJson) {
         '{ "answer": string, "sessionIds": [string], "roomIds": [string], "links": [ { "label": string, "href": string } ] }\n' +
         'Rules: "answer" is the reply text; sessionIds/roomIds are ids from the EVENT DATA you actually ' +
         'used (empty arrays when none); links are optional helpers. Allowed link hrefs ONLY:\n' +
-        `"/?s=<sessionId>", "/map.html?e=${eventSlug}&to=<roomId>", "/register.html?event=${eventSlug}", "/live.html?event=${eventSlug}", "/play.html?event=${eventSlug}".\n\n` +
+        `"/?s=<sessionId>", "/map.html?e=${eventSlug}&to=<roomId>", "/map3d.html?e=${eventSlug}&to=<roomId>", "/trip.html?event=${eventSlug}", "/register.html?event=${eventSlug}", "/live.html?event=${eventSlug}", "/play.html?event=${eventSlug}".\n` +
+        'When the attendee asks how to get to the event / plans their journey, suggest /trip.html?event=' + eventSlug + '; ' +
+        'when they ask where a room is, also suggest the 3D walk-through /map3d.html?e=' + eventSlug + '&to=<roomId>.\n\n' +
         `EVENT DATA (JSON):\n${contextJson}`,
     },
   ];
@@ -209,12 +211,14 @@ export function parseAssistantReply(text) {
 const LINK_PATTERNS = [
   { re: /^\/\?(?:[^#]*&)?s=([A-Za-z0-9_-]{1,80})(?:&[^#]*)?$/, kind: 'session' },
   { re: /^\/map\.html(?:\?[^#]*)?$/, kind: 'room' },
+  { re: /^\/map3d\.html(?:\?[^#]*)?$/, kind: 'room3d' },
+  { re: /^\/trip\.html(?:\?[^#]*)?$/, kind: 'trip' },
   { re: /^\/register\.html(?:\?[^#]*)?$/, kind: 'register' },
   { re: /^\/live\.html(?:\?[^#]*)?$/, kind: 'live' },
   { re: /^\/play\.html(?:\?[^#]*)?$/, kind: 'play' },
 ];
 
-const LINK_DEFAULT_LABEL = { session: 'Open session', room: 'Show route', register: 'Register', live: 'Live', play: 'Quiz' };
+const LINK_DEFAULT_LABEL = { session: 'Open session', room: 'Show route', room3d: '3D view', trip: 'Plan my trip', register: 'Register', live: 'Live', play: 'Quiz' };
 
 // Builds deep links from the model's suggestions: only allow-listed paths,
 // ids re-checked against the validated reference sets, hrefs rebuilt here.
@@ -240,10 +244,11 @@ export function buildAssistantLinks(rawLinks, eventSlug, valid) {
     if (kind === 'session') {
       if (!valid.sessions.includes(id)) continue;
       finalHref = `/?s=${encodeURIComponent(id)}`;
-    } else if (kind === 'room') {
+    } else if (kind === 'room' || kind === 'room3d') {
       const to = href.match(/[?&]to=([A-Za-z0-9_-]{1,80})/)?.[1];
       if (!to || !valid.rooms.includes(to)) continue;
-      finalHref = `/map.html?e=${encodeURIComponent(eventSlug)}&to=${encodeURIComponent(to)}`;
+      const page = kind === 'room3d' ? 'map3d.html' : 'map.html';
+      finalHref = `/${page}?e=${encodeURIComponent(eventSlug)}&to=${encodeURIComponent(to)}`;
     } else {
       finalHref = `/${kind}.html?event=${encodeURIComponent(eventSlug)}`;
     }

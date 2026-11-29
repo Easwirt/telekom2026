@@ -2,6 +2,7 @@ import { config } from './config.js';
 import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { seedFromEventFile } from './seed.js';
+import { seedMap3d } from './seed-map3d.js';
 import { createApp } from './app.js';
 import { attachWs } from './ws.js';
 import { startReminders } from './services/reminders.js';
@@ -26,6 +27,10 @@ try {
 
   const seed = await seedFromEventFile(pool);
   if (seed.seeded) console.log(`[evvy] seeded event "${seed.event.slug}" from public/event.js`);
+
+  // Task 28: 2-floor demo (stairs + elevator) so the 3D map is demonstrable.
+  const m3 = await seedMap3d(pool);
+  if (m3.seeded) console.log(`[evvy] seeded 3D demo floors for event "${m3.slug}"`);
 
   const app = createApp({ pool });
   const server = app.listen(config.port, () => {

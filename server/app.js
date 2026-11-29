@@ -15,6 +15,7 @@ import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createChatRouter } from './routes/chat.js';
 import { createStatsRouter } from './routes/stats.js';
 import { createMapsRouter, uploadsStatic } from './routes/maps.js';
+import { createMap3dRouter, threeVendorStatic } from './routes/map3d.js';
 import { createAgendaRouter } from './routes/agenda.js';
 import { createNotificationsRouter, createMePrefsRouter } from './routes/notifications.js';
 
@@ -50,6 +51,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createChatRouter(db));
   app.use('/api/events', createStatsRouter(db));
   app.use('/api/events', createMapsRouter(db));
+  app.use('/api/events', createMap3dRouter(db));
   app.use('/api/events', createAgendaRouter(db));
   // live.js guards only its own subpaths (questions, votes, reactions,
   // announcements), so mount order no longer matters for the routers above.
@@ -60,6 +62,8 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/admin/events', createAdminEventsRouter(db));
   app.use('/api/admin/ai', createAdminAiRouter(db));
   app.use('/uploads', uploadsStatic());
+  // three.js ES module build + addons for the 3D venue map (task 28).
+  app.use('/vendor/three', threeVendorStatic());
 
   app.use(express.static(publicDir));
 

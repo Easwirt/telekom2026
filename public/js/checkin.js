@@ -84,7 +84,11 @@ const $main = document.getElementById('main');
 const $langBtn = document.getElementById('langBtn');
 const $title = document.getElementById('pageTitle');
 
-const t = () => translator(DICT, state.lang);
+// translator() returns a function; wrap it so `T.key` property access works.
+const t = () => {
+  const f = translator(DICT, state.lang);
+  return new Proxy({}, { get: (_, k) => f(String(k)) });
+};
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -154,7 +158,11 @@ function render() {
         ${state.error ? `<p class="small" style="color:var(--bad)">${esc(state.error)}</p>` : ''}
       </div>`;
   }
-  $main.innerHTML = `${body}<p class="muted" style="text-align:center">${T.poweredBy}</p>`;
+  $main.innerHTML = body;
+  // The workshops section (task 18) lives between main and the footer.
+  const footer = document.getElementById('pageFooter');
+  if (footer) footer.textContent = T.poweredBy;
+  else $main.insertAdjacentHTML('beforeend', `<p class="muted" style="text-align:center">${T.poweredBy}</p>`);
 }
 
 async function loadWhoAmI() {

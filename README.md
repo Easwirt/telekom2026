@@ -56,6 +56,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - A live view of how many people are interested in each session.
 - Announcements sent to all attendees.
 - A **config editor**: change the JSON in the browser and the app updates straight away, then export the result as `event.js`.
+- A **registration desk** (`staff.html`): live attendee search with status badges and check-in, walk-in registration with instant ticket codes, per-session signup counts with capacity bars and waitlists, the attendee list and a CSV export.
 
 ## Reusing it for another event
 
@@ -97,6 +98,8 @@ These parts are simulated and would be replaced in production:
 - Captions are scripted lines. In production they would come from speech-to-text plus translation.
 - The assistant matches keywords. In production it would call a language model.
 - Slides and photos are placeholders.
+- Invite-only sessions use a shared invite code from the event config (`registration.inviteOnlyCodes[]`). There are no per-person invitations — in production each guest would get a personal code.
+- Registration requirements (`requireName`, `requireEmail`) are read from the event config and enforced at signup; walk-in registrations don't send emails beyond the existing ticket mailer.
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 
 ## Comparison with existing tools

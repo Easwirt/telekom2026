@@ -219,12 +219,111 @@ export function createCheckinRouter(pool, { mailer } = {}) {
         'select count(*)::int as count from checkins where checkpoint_id = $1',
         [checkpoint.id]
       );
+      // The event-level entrance check-in also flips the registration status
+      // (registered -> checked_in); session check-ins below are independent.
+      await pool.query(
+        `update registrations set status = 'checked_in'
+          where id = $1 and status = 'registered'`,
+        [registration.id]
+      );
       res.status(200).json({
         ok: true,
         duplicate: false,
         checkpoint: { id: checkpoint.id, name: checkpoint.name },
         count,
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // POST /api/events/:slug/checkins/session — staff/admin checks a ticket
+  // into an individual session (task 18). Auto-creates the per-session
+  // checkpoint (identity `session:<id>`, display name = session title), so
+  // duplicates are impossible by the same unique(registration, checkpoint)
+  // rule as regular check-ins.
+  router.post('/:slug/checkins/session', requireRole('staff', 'admin'), async (req, res, next) => {
+    try {
+      // Accept both camelCase (task spec) and snake_case (existing API style).
+      const ticketCode = String(req.body?.ticket_code ?? req.body?.ticketCode ?? '').trim();
+      const sessionId = String(req.body?.session_id ?? req.body?.sessionId ?? '').trim();
+      if (!ticketCode || !sessionId) return res.status(400).json({ error: 'invalid_body' });
+
+      const event = await getEventBySlug(req.params.slug);
+      if (!event) return res.status(404).json({ error: 'event_not_found' });
+
+      const { rows: [session] } = await pool.query(
+        'select id, title from sessions where event_id = $1 and id = $2',
+        [event.id, sessionId]
+      );
+      if (!session) return res.status(404).json({ error: 'unknown_session' });
+
+      const { rows: [registration] } = await pool.query(
+        'select id from registrations where ticket_code = $1 and event_id = $2',
+        [ticketCode, event.id]
+      );
+      if (!registration) return res.status(404).json({ error: 'unknown_ticket' });
+
+      // Auto-create the checkpoint: kind encodes the stable session identity,
+      // the name is what staff see in counts and CSVs.
+      const { rows: [checkpoint] } = await pool.query(
+        `insert into checkpoints (event_id, name, kind)
+         values ($1, $2, $3)
+         on conflict (event_id, name) do update set name = excluded.name
+         returning id, name, kind`,
+        [event.id, session.title || `Session ${session.id}`, `session:${session.id}`]
+      );
+
+      try {
+        await pool.query(
+          'insert into checkins (registration_id, checkpoint_id) values ($1, $2)',
+          [registration.id, checkpoint.id]
+        );
+      } catch (err) {
+        if (err.code === UNIQUE_VIOLATION) {
+          return res.status(200).json({
+            duplicate: true,
+            session: { id: session.id, title: session.title },
+            checkpoint: { id: checkpoint.id, name: checkpoint.name },
+          });
+        }
+        throw err;
+      }
+
+      const { rows: [{ count }] } = await pool.query(
+        'select count(*)::int as count from checkins where checkpoint_id = $1',
+        [checkpoint.id]
+      );
+      res.status(200).json({
+        ok: true,
+        duplicate: false,
+        session: { id: session.id, title: session.title },
+        checkpoint: { id: checkpoint.id, name: checkpoint.name },
+        count,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /api/events/:slug/checkpoints/capacity — staff/admin monitor: per
+  // checkpoint live count vs configured capacity (null = unlimited).
+  router.get('/:slug/checkpoints/capacity', requireRole('staff', 'admin'), async (req, res, next) => {
+    try {
+      const event = await getEventBySlug(req.params.slug);
+      if (!event) return res.status(404).json({ error: 'event_not_found' });
+      await ensureEntrance(event.id);
+      const { rows } = await pool.query(
+        `select c.id, c.name, c.kind, c.capacity,
+                count(ch.id)::int as count
+           from checkpoints c
+           left join checkins ch on ch.checkpoint_id = c.id
+          where c.event_id = $1
+          group by c.id
+          order by (c.kind = 'entrance') desc, c.created_at, c.name`,
+        [event.id]
+      );
+      res.json(rows);
     } catch (err) {
       next(err);
     }

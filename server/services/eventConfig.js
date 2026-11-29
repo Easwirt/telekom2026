@@ -169,6 +169,11 @@ export async function getEventConfig(pool, slugOrId) {
     pool.query('select * from people where event_id = $1 order by ordinal', [eventRow.id]),
   ]);
   const raw = eventRow.config ?? {};
+  // Session extras that live only in the config jsonb (task 18): per-session
+  // signup access/capacity. The sessions table keeps schedule data only.
+  const rawSessions = new Map(
+    (Array.isArray(raw.sessions) ? raw.sessions : []).map((s) => [String(s?.id), s ?? {}])
+  );
 
   return compact({
     event: compact({ ...(raw.event ?? {}), name: eventRow.name, date: eventRow.date }),
@@ -180,8 +185,16 @@ export async function getEventConfig(pool, slugOrId) {
       compact({ id: s.id, name: s.name, role: s.role, bio: s.bio, lang: s.lang })
     ),
     sessions: sessions.rows.map((s) =>
-      compact({ id: s.id, title: s.title, start: s.start, end: s.end, room: s.room, speakers: s.speakers, tags: s.tags, desc: s.desc })
+      compact({
+        id: s.id, title: s.title, start: s.start, end: s.end, room: s.room,
+        speakers: s.speakers, tags: s.tags, desc: s.desc,
+        access: rawSessions.get(String(s.id))?.access,
+        capacity: rawSessions.get(String(s.id))?.capacity,
+      })
     ),
+    // Signup requirements (task 18) are config-only: stored in events.config
+    // jsonb on import and replayed here, so export round-trips event.js.
+    registration: raw.registration,
     announcements: announcements.rows.map((a) => compact({ at: a.at, text: a.text })),
     people: people.rows.map((p) =>
       compact({ name: p.name, from: p.from, role: p.role, tags: p.tags, langs: p.langs })

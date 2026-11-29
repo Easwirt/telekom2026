@@ -8,6 +8,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { createUsersRouter } from './routes/users.js';
 import { createEventsRouter } from './routes/events.js';
 import { createCheckinRouter } from './routes/checkin.js';
+import { createRegistrationsRouter } from './routes/registrations.js';
 import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
 import { createQuizRouter } from './routes/quiz.js';
@@ -43,6 +44,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createEventsRouter(db));
   app.use('/api/events', createAiEventsRouter(db));
   app.use('/api/events', createCheckinRouter(db, { mailer }));
+  app.use('/api/events', createRegistrationsRouter(db));
   app.use('/api/events', createQuizRouter(db));
   app.use('/api/events', createChatRouter(db));
   app.use('/api/events', createStatsRouter(db));

@@ -32,12 +32,20 @@ window.EVENT_CONFIG = {
     { id: "main",  title: "Main program",            start: "09:00", end: "11:00", room: "aurel",    speakers: ["s1"], tags: ["strategy", "ai", "keynote"],
       desc: "Opening keynote and main-stage program for all attendees. [ADD DESCRIPTION]" },
     { id: "b1",    title: "Breakout room session 1", start: "11:00", end: "12:00", room: "congress", speakers: ["s2"], tags: ["ai", "cloud"],
-      desc: "[BREAKOUT TOPIC 1]" },
+      access: "optional", capacity: 60,
+      desc: "[BREAKOUT TOPIC 1] Optional signup — seats are limited." },
     { id: "b2",    title: "Breakout room session 2", start: "11:00", end: "12:00", room: "g031",     speakers: ["s3"], tags: ["security", "networks"],
-      desc: "[BREAKOUT TOPIC 2]" },
+      access: "optional", capacity: 30,
+      desc: "[BREAKOUT TOPIC 2] Optional signup — seats are limited." },
+    { id: "vip",   title: "Executive roundtable",    start: "13:00", end: "14:00", room: "congress", speakers: ["s2"], tags: ["strategy"],
+      access: "invite",
+      desc: "Invite-only roundtable with the keynote speaker. [ADD DESCRIPTION]" },
     { id: "lunch", title: "Lunch break",             start: "12:00", end: "13:00", room: "canteen",  speakers: [],     tags: ["networking", "food"],
       desc: "Lunch for everyone. Vegetarian & vegan options. Best moment for networking." }
   ],
+  // Registration requirements (task 18): read by the signup flow. Invite-only
+  // sessions need one of these shared codes (PoC mock — no personal invites).
+  registration: { requireName: false, requireEmail: false, inviteOnlyCodes: ["TF-VIP-2027"] },
   announcements: [
     { at: "08:00", text: "Doors open at 8:30 — registration at the BCT1 info point." },
     { at: "10:45", text: "Breakouts start at 11:00. Session 1 → Congress Hall, Session 2 → G.0.31." },

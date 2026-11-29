@@ -47,7 +47,8 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **How full each room is:** live occupancy, with a suggestion to switch to a quieter parallel session when a room is filling up.
 - **Reminders:** for example "your breakout starts in 10 min, ~3 min walk", with a button to show the route.
 - **Indoor map:** an animated route and step-by-step directions between buildings.
-- **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join.
+- **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join. Ask "how do I get to the event?" and it links to the trip planner.
+- **AI trip planner (`trip.html`):** tell it where you come from, when you arrive and how you travel, and an agent plans the door-to-door trip — departure time, route, weather at the venue, parking/transit note, hotels and food near the venue (only if relevant), an arrival buffer before your first saved session and a checklist. Plans can be saved, edited, re-planned and exported as `.ics`. Built on free OpenStreetMap-family APIs (Nominatim, OSRM, Open-Meteo, Overpass) with a deterministic fallback planner, so it still works without the AI or offline (results are labelled *estimated* — public-transport timetables are never real). Configure the endpoints with `GEO_*` in `.env` (see `.env.example`); the agent shows its tool steps live while planning.
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them.
 - **Materials:** slides unlock after each session, plus event photos, session ratings and overall feedback.
@@ -64,6 +65,10 @@ Edit only `public/event.js`:
 ```js
 window.EVENT_CONFIG = {
   event:    { name, date, dateLabel, venue, accent, wifi, helpdesk, languages },
+  // venue can be a string or an object; with an address and lat/lon the trip
+  // planner can geocode/route/weather it (lat/lon are backfilled from the
+  // address automatically on first use if missing):
+  // venue: { name, address: "Prievozska 4, 821 09 Bratislava, Slovakia", lat: 48.1447, lon: 17.1402 }
   rooms:    [{ id, name, building, floor, capacity, x, y, w, h }], // x/y/w/h = map position (0–100)
   entrance: { x, y, label },
   speakers: [{ id, name, role, bio, lang }],
@@ -78,16 +83,20 @@ window.EVENT_CONFIG = {
 ```
 server/               – Express app, pg pool, automatic migrations (Node 24, ES modules)
 server/migrations/    – SQL migrations (NNN_name.sql), applied on server start
-server/routes/        – API routers (auth, users, events, admin-events)
+server/routes/        – API routers (auth, users, events, admin-events, trip, …)
+server/services/      – event config, geo clients, trip agent, notifications, reminders
 server/test/          – tests (node --test)
 public/               – the whole frontend, served statically by Express
   index.html          – app shell (loads js/main.js)
   hub.html            – launcher page linking every feature PoC
   admin.html          – admin event editor (list, create, JSON config, publish)
+  trip.html           – AI trip planner wizard (task 29)
   css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
   styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample
   js/                 – ES modules: main.js (boot + views), api.js, auth.js, i18n.js, admin.js
+  js/i18n/            – per-feature EN/SK/DE string dictionaries (trip.js, attendee.js, …)
+scripts/              – ops helpers; trip-playwright.cjs = browser check for the trip planner
 ```
 
 ## What the prototype fakes
@@ -96,6 +105,7 @@ These parts are simulated and would be replaced in production:
 - Room occupancy is simulated. In production it would come from check-ins or sensors.
 - Captions are scripted lines. In production they would come from speech-to-text plus translation.
 - The assistant matches keywords. In production it would call a language model.
+- Trip planner: hotel/restaurant/parking suggestions come from OpenStreetMap (names and positions only — no availability or prices), public-transport and flight times are estimated (no free timetable API), and weather is shown when the event date is inside the forecast horizon.
 - Slides and photos are placeholders.
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 - Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.

@@ -17,6 +17,7 @@ import { createStatsRouter } from './routes/stats.js';
 import { createMapsRouter, uploadsStatic } from './routes/maps.js';
 import { createAgendaRouter } from './routes/agenda.js';
 import { createNotificationsRouter, createMePrefsRouter } from './routes/notifications.js';
+import { createTripRouter } from './routes/trip.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -56,6 +57,7 @@ export function createApp({ pool, mailer } = {}) {
   // Task 16 re-implements /:slug/announcements with audience targeting and
   // owns the notification center — it must win over live.js by mount order.
   app.use('/api/events', createNotificationsRouter(db));
+  app.use('/api/events', createTripRouter(db));
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createAdminEventsRouter(db));
   app.use('/api/admin/ai', createAdminAiRouter(db));

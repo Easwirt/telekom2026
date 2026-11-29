@@ -248,7 +248,7 @@ function viewHeader() {
             : `<button class="hbtn" data-act="login" aria-label="${esc(T('signIn'))}">${esc(T('signIn'))}</button>`}
         </div>
       </div>
-      <div><div class="eyebrow">${esc(CFG.event.dateLabel ?? CFG.event.date ?? '')} · ${esc(CFG.event.venue ?? '')}</div><div class="title">${esc(CFG.event.name)}</div></div>
+      <div><div class="eyebrow">${esc(CFG.event.dateLabel ?? CFG.event.date ?? '')} · ${esc(typeof CFG.event.venue === 'string' ? CFG.event.venue : CFG.event.venue?.name ?? CFG.event.venue?.address ?? '')}</div><div class="title">${esc(CFG.event.name)}</div></div>
       <div class="phase"><span class="dot ${ph === 'live' ? 'pulse' : ''}"></span>${T(ph)} · ${fmt(now())}${who ? ` · ${esc(T('signedInAs'))} ${esc(who)}` : ''}</div>
     </header>
     ${ann ? `<div class="ticker" role="status"><span aria-hidden="true">●</span>${esc(ann.text)}</div>` : ''}`;
@@ -447,6 +447,7 @@ function answer(qRaw) {
   }
   if (has('meet', 'network', 'people', 'ľud', 'leute', 'kontakt')) return { text: S.lang === 'en' ? 'I matched you with people who share your interests — see Me → Smart networking.' : S.lang === 'sk' ? 'Našiel som ľudí s podobnými záujmami — pozrite Ja → Networking.' : 'Passende Kontakte finden Sie unter Ich → Networking.', act: { label: T('connect'), act: 'tab', id: 'me' } };
   if (has('help', 'pomoc', 'hilfe', 'lost', 'stratil')) return { text: `${T('help')}: ${CFG.event.helpdesk ?? '—'}. ${CFG.entrance?.label ?? ''}.` };
+  if (has('how do i get', 'get to the event', 'trip', 'anreise', 'ankommen', 'cestu', 'cesta', 'príchod', 'prichod', 'doviedl')) return { text: S.lang === 'en' ? 'Let the trip agent plan your whole door-to-door journey — route, weather, parking, hotels and a checklist.' : S.lang === 'sk' ? 'Agent naplánuje celú vašu cestu od dverí po dvere — trasu, počasie, parkovanie, hotely aj kontrolný zoznam.' : 'Der Trip-Agent plant Ihre komplette Tür-an-Tür-Anreise — Route, Wetter, Parken, Hotels und Checkliste.', act: { label: S.lang === 'en' ? 'Plan my trip' : S.lang === 'sk' ? 'Naplánovať cestu' : 'Reise planen', act: 'trip', id: S.eventSlug } };
   return { text: S.lang === 'en' ? 'I can help with rooms, what is on now, lunch, Wi-Fi, slides, recommendations and networking.' : S.lang === 'sk' ? 'Pomôžem s miestnosťami, programom, obedom, Wi-Fi, prezentáciami a networkingom.' : 'Ich helfe bei Räumen, Programm, Mittagessen, WLAN, Folien und Networking.' };
 }
 
@@ -667,6 +668,7 @@ document.addEventListener('click', (e) => {
     case 'print': window.print(); break;
     case 'filter': set({ filterMine: v === '1' }); break;
     case 'route': case 'maproom': set({ tab: 'map', mapTarget: id, detail: null }); window.scrollTo(0, 0); break;
+    case 'trip': location.href = '/trip.html' + (id ? `?event=${encodeURIComponent(id)}` : ''); break;
     case 'checkin': if (!S.checked.includes(id)) { set({ checked: S.checked.concat(id) }); toast('✓ ' + T('checkedIn')); } break;
     case 'react': { const r = S.reactions[id] || { clap: 0, idea: 0, q: 0 }; r[v]++; S.reactions[id] = r; render(); break; }
     case 'upvote': { const q = (S.questions[id] || []).find((x) => x.t === v); if (q) { q.me = !q.me; q.v += q.me ? 1 : -1; render(); } break; }

@@ -12,13 +12,17 @@ const SEED_LOCK_ID = 280281; // task 28, map 3D — advisory lock against races
 
 // Ground-floor rooms mirror the event config ids where they exist (congress,
 // g031, …) so room sheets keep showing the sessions; the entrance is a new
-// map-only room used as the default "you are here".
+// map-only room used as the default "you are here". The list tracks the
+// event.js demo rooms (task 32) so the 3D scene and the agenda agree.
 const GROUND_ROOMS = [
   { id: 'entrance', name: 'Entrance', x: 0.4, y: 0.44, w: 0.2, h: 0.12 },
-  { id: 'aurel', name: 'BCT1 Aurel', x: 0.06, y: 0.1, w: 0.44, h: 0.34 },
+  { id: 'aurel', name: 'Aurel Main Hall', x: 0.06, y: 0.1, w: 0.44, h: 0.34 },
   { id: 'congress', name: 'Congress Hall', x: 0.56, y: 0.1, w: 0.38, h: 0.22 },
-  { id: 'g031', name: 'G.0.31', x: 0.56, y: 0.36, w: 0.2, h: 0.14 },
-  { id: 'canteen', name: 'BCT2 Canteen Platz', x: 0.06, y: 0.62, w: 0.88, h: 0.26 },
+  { id: 'g031', name: 'G.0.31 Meeting Room', x: 0.56, y: 0.36, w: 0.2, h: 0.14 },
+  { id: 'foyer', name: 'BCT1 Foyer & Registration', x: 0.06, y: 0.46, w: 0.44, h: 0.08 },
+  { id: 'canteen', name: 'BCT2 Canteen Platz', x: 0.06, y: 0.62, w: 0.4, h: 0.26 },
+  { id: 'lounge', name: 'Skyline Lounge', x: 0.5, y: 0.62, w: 0.2, h: 0.26 },
+  { id: 'expo', name: 'Expo & Partner Booths', x: 0.74, y: 0.62, w: 0.2, h: 0.26 },
 ];
 const WORKSHOP_ROOMS = [
   { id: 'w101', name: 'Workshop W.1.01', x: 0.08, y: 0.15, w: 0.38, h: 0.25 },

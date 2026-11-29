@@ -30,6 +30,8 @@ import { createCaptionsRouter } from './routes/captions.js';
 import { createTripRouter } from './routes/trip.js';
 import { createSpeakerRouter } from './routes/speaker.js';
 import { createOpsRouter } from './routes/ops.js';
+import { createFeedbackRouter } from './routes/feedback.js';
+import { createRecapRouter } from './routes/recap.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -78,6 +80,8 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createTripRouter(db));
   app.use('/api/events', createSpeakerRouter(db)); // task 20
   app.use('/api/events', createOpsRouter(db)); // task 22: issues, staff portal data, moderation switch
+  app.use('/api/events', createFeedbackRouter(db)); // task 24: ratings, survey, feedback summary
+  app.use('/api/events', createRecapRouter(db)); // task 24: recap, photos, recordings
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createPagesAdminRouter(db)); // task 19 (mounted first: its admin/staff use() must not be shadowed by the admin-only routers below)
   app.use('/api/admin/events', createAdminEventsRouter(db));

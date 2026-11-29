@@ -138,6 +138,7 @@ These parts are simulated and would be replaced in production:
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 - Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.
 - Google-Sheets import works only for sheets shared as "anyone with the link" — the server rewrites the link to Google's CSV export URL. No OAuth, no private sheets.
+- Session recordings (task 24) are external https links only, entered by admins on the feedback-admin page — nothing is recorded, hosted or transcoded (labelled in the recap UI).
 
 ## Comparison with existing tools
 

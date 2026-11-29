@@ -30,10 +30,8 @@ const $main = document.getElementById('main');
 const $langBtn = document.getElementById('langBtn');
 const $title = document.getElementById('pageTitle');
 
-const t = () => {
-  const f = translator(OPS_DICT, state.lang);
-  return new Proxy({}, { get: (_, k) => f(String(k)) });
-};
+// translator() is a callable Proxy: t('key') and t.key both work.
+const t = () => translator(OPS_DICT, state.lang);
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -90,6 +88,7 @@ function render() {
   document.documentElement.lang = state.lang;
   $langBtn.textContent = state.lang.toUpperCase();
   $title.textContent = T.portalTitle;
+  document.getElementById('captureLink')?.replaceChildren(T.capture);
 
   let body = '';
   if (state.error === 'unauthorized' || (state.me && !isStaff())) {

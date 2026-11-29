@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node server/index.js",
     "migrate": "node server/migrate.js",
+    "seed:demo": "node server/seed-demo.js",
     "test": "node --test --test-concurrency=1 \"server/test/*.test.js\""
   },
   "dependencies": {
@@ -18,6 +19,7 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.6.1",
     "pg": "^8.16.0",
+    "playwright": "^1.49.1",
     "qrcode": "^1.5.4",
     "three": "0.187.0",
     "ws": "^8.18.0"

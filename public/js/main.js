@@ -8,7 +8,7 @@
 
 import { api, ApiError } from './api.js';
 import { getSession, requestMagicLink, devLogin, devLoginAvailable, logout as authLogout, isEmail } from './auth.js';
-import { t, storedLang } from './i18n.js';
+import { I18N, storedLang, translator } from './i18n.js';
 import { LIFECYCLE_I18N } from './i18n/lifecycle.js'; // task 19: preview ribbon strings
 import { applyAccent } from './accent.js';
 import { esc, initials } from './attendee/util.js';
@@ -61,9 +61,11 @@ const S = {
   recState: null,                // task 30: { recording, replay } for the open session sheet
   toast: null
 };
-const T = (k) => t(S.lang, k);
-const TP = (k) => LIFECYCLE_I18N[S.lang]?.[k] ?? LIFECYCLE_I18N.en[k] ?? k; // task 19 dict
-const TT = (k) => TRANSCRIBE_I18N[S.lang]?.[k] ?? TRANSCRIBE_I18N.en[k] ?? k; // task 30 dict
+// Callable-proxy translators: T('key') and T.key both work (task 27 unify).
+// `let` — rebound whenever the language changes (login form + in-app switch).
+let T = translator(I18N, S.lang);
+let TP = translator(LIFECYCLE_I18N, S.lang); // task 19 dict
+let TT = translator(TRANSCRIBE_I18N, S.lang); // task 30 dict
 
 // ---------- helpers ----------
 const toMin = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
@@ -181,6 +183,9 @@ async function renderLogin() {
   document.querySelector('[data-act="lang"]').onclick = () => {
     const ls = ['en', 'sk', 'de'];
     S.lang = ls[(ls.indexOf(S.lang) + 1) % ls.length];
+    T = translator(I18N, S.lang);
+    TP = translator(LIFECYCLE_I18N, S.lang);
+    TT = translator(TRANSCRIBE_I18N, S.lang);
     store.set('lang', S.lang);
     renderLogin();
   };
@@ -446,6 +451,10 @@ function viewMap() {
     ${target ? `<div class="card"><strong>${esc(target.name)}</strong><ol style="margin:0;padding-left:18px;line-height:1.7" class="small">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
       <span class="muted">${S.lang === 'en' ? 'Step-free route. Indoor beacons / QR signs can replace the demo position.' : S.lang === 'sk' ? 'Bezbariérová trasa.' : 'Barrierefreie Route.'}</span></div>`
       : `<p class="muted">${S.lang === 'en' ? 'Tap a room to get a route. Colours show live occupancy.' : S.lang === 'sk' ? 'Ťuknite na miestnosť pre trasu.' : 'Raum antippen für Route.'}</p>`}
+    <div class="row wrap" style="gap:8px">
+      <a class="btn" href="/map3d.html?e=${encodeURIComponent(S.eventSlug || '')}">🗺 ${esc(T('map3dView'))}</a>
+      <a class="btn" href="/trip.html?event=${encodeURIComponent(S.eventSlug || '')}">🚆 ${esc(T('planTrip'))}</a>
+    </div>
     <div class="grid2">${CFG.rooms.map((r) => `<button class="btn" data-act="maproom" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>`;
 }
 
@@ -457,7 +466,7 @@ function answer(qRaw) {
   const r = CFG.rooms.find((rm) => q.includes(rm.name.toLowerCase()) || q.includes(rm.id));
   if (r) {
     const s = all.find((x) => x.room === r.id);
-    return { text: `${r.name} — ${r.building ?? ''}, ${r.floor ?? ''}. ${s ? s.title + ' ' + s.start + '–' + s.end + '.' : ''}`, act: { label: T('route'), act: 'route', id: r.id } };
+    return { text: `${r.name} — ${r.building ?? ''}, ${r.floor ?? ''}. ${s ? s.title + ' ' + s.start + '–' + s.end + '.' : ''}`, act: { label: T('route'), act: 'route', id: r.id }, act2: { label: T('map3dView'), act: 'map3d', id: r.id } };
   }
   if (has('lunch', 'food', 'eat', 'obed', 'jedlo', 'essen', 'mittag', 'canteen')) {
     const l = all.find((s) => s.tags.includes('food'));
@@ -487,8 +496,9 @@ function viewAsk() {
   return `
     <h2>${T('concierge')}</h2>
     <p class="muted">${T('conciergeHint')}</p>
+    <a class="btn block" href="/assistant.html?event=${encodeURIComponent(S.eventSlug || '')}">${esc(T('openAssistant'))}</a>
     <div class="chat" aria-live="polite">
-      ${S.chat.length ? S.chat.map((m) => `<div class="msg ${m.me ? 'me' : 'bot'}">${esc(m.text)}${m.act ? `<div style="margin-top:8px"><button class="btn primary" data-act="${m.act.act}" data-id="${m.act.id}">${esc(m.act.label)}</button></div>` : ''}</div>`).join('') : `<div class="msg bot">${S.lang === 'en' ? 'Hi! I know the whole agenda, the venue and what is happening right now.' : S.lang === 'sk' ? 'Ahoj! Poznám celý program, miesto aj to, čo sa práve deje.' : 'Hallo! Ich kenne das Programm, den Ort und was gerade passiert.'}</div>`}
+      ${S.chat.length ? S.chat.map((m) => `<div class="msg ${m.me ? 'me' : 'bot'}">${esc(m.text)}${m.act ? `<div style="margin-top:8px"><button class="btn primary" data-act="${m.act.act}" data-id="${m.act.id}">${esc(m.act.label)}</button>${m.act2 ? ` <button class="btn" data-act="${m.act2.act}" data-id="${m.act2.id}">${esc(m.act2.label)}</button>` : ''}</div>` : ''}</div>`).join('') : `<div class="msg bot">${S.lang === 'en' ? 'Hi! I know the whole agenda, the venue and what is happening right now.' : S.lang === 'sk' ? 'Ahoj! Poznám celý program, miesto aj to, čo sa práve deje.' : 'Hallo! Ich kenne das Programm, den Ort und was gerade passiert.'}</div>`}
     </div>
     <div class="sugg">${sugg.map((s) => `<button class="chip" data-act="askq" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <form class="row" data-form="ask" style="position:sticky;bottom:84px;background:var(--bg);padding:6px 0">
@@ -597,7 +607,7 @@ function viewDetail() {
     ${live ? `
       <button class="btn block ${S.checked.includes(s.id) ? '' : 'primary'}" data-act="checkin" data-id="${s.id}">${S.checked.includes(s.id) ? '✓ ' + T('checkedIn') : T('checkin')}</button>
       <div class="card"><div class="row between"><strong>${T('captions')}</strong>
-        <select data-act="caplang" aria-label="Caption language" style="width:auto;min-height:36px;padding:4px 8px">${['en', 'sk', 'de'].map((l) => `<option value="${l}" ${S.capLang === l ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select></div>
+        <select data-act="caplang" aria-label="Caption language" style="width:auto;min-height:44px;padding:4px 8px">${['en', 'sk', 'de'].map((l) => `<option value="${l}" ${S.capLang === l ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select></div>
         <div class="captions" aria-live="polite">${esc(CAPTIONS[S.capLang][S.capIdx % 3])}</div>
         <span class="muted">${S.lang === 'en' ? 'Speech-to-text + machine translation for international guests.' : S.lang === 'sk' ? 'Prepis reči + strojový preklad pre zahraničných hostí.' : 'Spracherkennung + Übersetzung.'}</span></div>
       <div class="card"><strong>${T('react')}</strong><div class="grid3">
@@ -685,7 +695,15 @@ document.addEventListener('click', (e) => {
   const act = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
   switch (act) {
     case 'tab': set({ tab: id, detail: null, speaker: null }); window.scrollTo(0, 0); break;
-    case 'lang': { const ls = CFG.event.languages || ['en']; set({ lang: ls[(ls.indexOf(S.lang) + 1) % ls.length], capLang: ls[(ls.indexOf(S.lang) + 1) % ls.length] }); break; }
+    case 'lang': {
+      const ls = CFG.event.languages || ['en'];
+      const next = ls[(ls.indexOf(S.lang) + 1) % ls.length];
+      T = translator(I18N, next);
+      TP = translator(LIFECYCLE_I18N, next);
+      TT = translator(TRANSCRIBE_I18N, next);
+      set({ lang: next, capLang: next });
+      break;
+    }
     case 'login': renderLogin(); break;
     case 'logout': store.set('agenda', {}); authLogout().finally(() => { location.href = '/'; }); break;
     case 'open': set({ detail: id, speaker: null }); loadRecState(id); if (!S.materials[id]) loadMaterials(S.eventSlug, id).then((m) => { if (m && m.length) { S.materials[id] = m; if (S.detail === id) render(); } }).catch(() => {}); break;
@@ -710,6 +728,7 @@ document.addEventListener('click', (e) => {
     case 'filter': set({ filterMine: v === '1' }); break;
     case 'route': case 'maproom': set({ tab: 'map', mapTarget: id, detail: null }); window.scrollTo(0, 0); break;
     case 'trip': location.href = '/trip.html' + (id ? `?event=${encodeURIComponent(id)}` : ''); break;
+    case 'map3d': location.href = `/map3d.html?e=${encodeURIComponent(S.eventSlug || '')}` + (id ? `&to=${encodeURIComponent(id)}` : ''); break;
     case 'checkin': if (!S.checked.includes(id)) { set({ checked: S.checked.concat(id) }); toast('✓ ' + T('checkedIn')); } break;
     case 'react': { const r = S.reactions[id] || { clap: 0, idea: 0, q: 0 }; r[v]++; S.reactions[id] = r; render(); break; }
     case 'upvote': { const q = (S.questions[id] || []).find((x) => x.t === v); if (q) { q.me = !q.me; q.v += q.me ? 1 : -1; render(); } break; }
@@ -738,7 +757,15 @@ document.addEventListener('submit', (e) => {
   if (f.dataset.form === 'question') { (S.questions[f.dataset.id] = S.questions[f.dataset.id] || []).push({ t: val.trim(), v: 1, me: true }); render(); }
   if (f.dataset.form === 'push') { S.pushed.push({ at: fmt(now()), text: val.trim() }); toast('Pushed to ' + (CFG.event.attendees ?? 'all') + ' attendees'); render(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.detail || S.speaker || S.organizer)) set({ detail: null, speaker: null, organizer: false }); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && (S.detail || S.speaker || S.organizer)) { set({ detail: null, speaker: null, organizer: false }); return; }
+  // Non-native controls (map rooms carry role="button") must work with the
+  // keyboard too: Enter/Space activate whatever a click would.
+  if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element) {
+    const el = e.target.closest('[data-act][role="button"], [data-act][tabindex]:not(button):not(a):not(input):not(select):not(textarea)');
+    if (el) { e.preventDefault(); el.click(); }
+  }
+});
 
 function ask(q) {
   S.chat.push({ me: true, text: q });

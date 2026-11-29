@@ -4,6 +4,7 @@
 export const DICT = {
   en: {
     title: 'Speaker',
+    capture: 'Capture',
     loading: 'Loading…',
     errorGeneric: 'Something went wrong. Please try again.',
     pickEvent: 'Event',
@@ -62,6 +63,7 @@ export const DICT = {
   },
   sk: {
     title: 'Rečník',
+    capture: 'Nahrávanie',
     loading: 'Načítavam…',
     errorGeneric: 'Niečo sa pokazilo. Skúste to znova.',
     pickEvent: 'Podujatie',
@@ -120,6 +122,7 @@ export const DICT = {
   },
   de: {
     title: 'Sprecher',
+    capture: 'Aufnahme',
     loading: 'Lädt…',
     errorGeneric: 'Etwas ist schiefgelaufen. Bitte erneut versuchen.',
     pickEvent: 'Event',

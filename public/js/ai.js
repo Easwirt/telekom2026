@@ -6,6 +6,7 @@
 // buttons) and sources (chips); loading and daily-limit messages are localized
 // via /js/i18n/ai.js.
 import { AI_I18N } from './i18n/ai.js';
+import { translator } from './i18n.js';
 
 const I18N = {
   en: {
@@ -116,7 +117,15 @@ const $ = (sel) => document.querySelector(sel);
 let lang = 'en';
 let eventSlug = null;
 
-const t = (key) => AI_I18N[lang]?.[key] ?? I18N[lang][key] ?? I18N.en[key] ?? key;
+// translator() is a callable Proxy: t('key') and t.key both work. The AI
+// strings win over the shared dict, EN stays the fallback. Rebound whenever
+// `lang` changes (see the lang switcher below).
+const AI_DICT = {
+  en: { ...I18N.en, ...AI_I18N.en },
+  sk: { ...I18N.sk, ...AI_I18N.sk },
+  de: { ...I18N.de, ...AI_I18N.de },
+};
+let t = translator(AI_DICT, lang);
 const esc = (s) =>
   String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -539,10 +548,11 @@ async function bootBlockPage() {
 // ---- boot -----------------------------------------------------------------
 
 async function boot() {
-  lang = detectLang();
+  lang = detectLang();  t = translator(AI_DICT, lang);
   const page = document.body.dataset.page;
   $('#lang')?.addEventListener('change', () => {
     lang = $('#lang').value;
+    t = translator(AI_DICT, lang);
     try { localStorage.setItem('evvy:lang', lang); } catch { /* ignore */ }
     location.reload();
   });

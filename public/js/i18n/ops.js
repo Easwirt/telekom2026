@@ -44,6 +44,7 @@ export const OPS_DICT = {
     refresh: 'Refresh',
     // staff-portal.html
     portalTitle: 'Staff portal',
+    capture: 'Capture',
     tabDuties: 'My duties',
     tabDashboard: 'Dashboard',
     tabIssues: 'Issues',
@@ -144,6 +145,7 @@ export const OPS_DICT = {
     openPortal: 'Personálny portál',
     refresh: 'Obnoviť',
     portalTitle: 'Personálny portál',
+    capture: 'Nahrávanie',
     tabDuties: 'Moje úlohy',
     tabDashboard: 'Prehľad',
     tabIssues: 'Problémy',
@@ -243,6 +245,7 @@ export const OPS_DICT = {
     openPortal: 'Team-Portal',
     refresh: 'Aktualisieren',
     portalTitle: 'Team-Portal',
+    capture: 'Aufnahme',
     tabDuties: 'Meine Aufgaben',
     tabDashboard: 'Überblick',
     tabIssues: 'Meldungen',

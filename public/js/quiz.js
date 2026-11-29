@@ -3,6 +3,7 @@
 // question (server enforces it), and reveals live results after answering.
 // Plain ES module, no framework.
 import { canInstall, promptInstall } from './pwa.js';
+import { translator } from './i18n.js';
 
 const I18N = {
   en: {
@@ -82,7 +83,9 @@ let reconnectTimer = null;
 let pollTimer = null;
 let current = null; // { quiz, question, answered }
 
-const t = (key) => I18N[lang][key] ?? I18N.en[key] ?? key;
+// translator() is a callable Proxy: t('key') and t.key both work;
+// rebound whenever `lang` changes (see the lang switcher below).
+let t = translator(I18N, lang);
 const api = async (path, options = {}) => {
   const res = await fetch(path, {
     credentials: 'same-origin',
@@ -308,7 +311,7 @@ function connectWs() {
 // ---- boot ---------------------------------------------------------------
 
 async function boot() {
-  lang = detectLang();
+  lang = detectLang();  t = translator(I18N, lang);
   $('#lang').value = lang;
   applyI18n();
 
@@ -321,6 +324,7 @@ async function boot() {
 
   $('#lang').addEventListener('change', () => {
     lang = $('#lang').value;
+    t = translator(I18N, lang);
     localStorage.setItem('evvy:lang', lang);
     applyI18n();
   });

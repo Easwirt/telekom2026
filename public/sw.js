@@ -12,6 +12,7 @@
 const VERSION = 'evvy-v17.2';
 const SHELL = [
   '/',
+  '/hub.html',
   '/scan.html',
   '/css/evvy.css',
   '/manifest.webmanifest',
@@ -56,7 +57,7 @@ async function precacheShell() {
   const cache = await caches.open(VERSION);
   await Promise.allSettled(SHELL.map((url) => withTimeout(cache.add(url), FETCH_TIMEOUT)));
   const seen = new Set();
-  for (const page of ['/', '/scan.html']) {
+  for (const page of ['/', '/hub.html', '/scan.html']) {
     await discoverModules(cache, new URL(page, self.location.origin).href, seen);
   }
 }

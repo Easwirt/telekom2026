@@ -20,6 +20,8 @@
 //                                events.config.branding {logo,hero,accent}
 //   GET  /:slug/export.json      config + pages + map + announcements =
 //                                "all event data" (re-importable via /import)
+//   DELETE /:slug                delete the event (children cascade);
+//                                the default demo event is protected
 import { Router } from 'express';
 import multer from 'multer';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -27,6 +29,7 @@ import { copyFile, mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join, basename, extname } from 'node:path';
 import { requireRole } from '../auth.js';
 import { importEventConfig, getEventConfig } from '../services/eventConfig.js';
+import { DEFAULT_SEED_SLUG } from '../seed.js';
 import { uploadDir, normalizeRooms } from './maps.js';
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -374,6 +377,22 @@ export function createLifecycleRouter(pool) {
       next(err);
     }
   };
+
+  // DELETE /:slug — removes the event; all children (sessions, pages, map,
+  // registrations, …) follow via ON DELETE CASCADE. The default demo event
+  // is protected (it re-seeds from public/event.js on refresh). Used by the
+  // smoke script to clean up events it created (e.g. the re-branded copy).
+  router.delete('/:slug', loadEvent, async (req, res, next) => {
+    try {
+      if (req.event.slug === DEFAULT_SEED_SLUG) {
+        return res.status(409).json({ error: 'protected_event' });
+      }
+      await pool.query('delete from events where id = $1', [req.event.id]);
+      res.json({ ok: true, deleted: req.event.slug });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // POST /:slug/duplicate {slug,name} — 201
   router.post('/:slug/duplicate', loadEvent, async (req, res, next) => {

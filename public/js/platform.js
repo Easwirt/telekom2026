@@ -30,10 +30,8 @@ const $langBtn = document.getElementById('langBtn');
 const $refreshBtn = document.getElementById('refreshBtn');
 const $title = document.getElementById('pageTitle');
 
-const t = () => {
-  const f = translator(PLATFORM_I18N, state.lang);
-  return new Proxy({}, { get: (_, k) => f(String(k)) });
-};
+// translator() is a callable Proxy: t('key') and t.key both work.
+const t = () => translator(PLATFORM_I18N, state.lang);
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

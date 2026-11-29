@@ -4,10 +4,11 @@
 
 import { api, ApiError } from './api.js';
 import { getSession, devLoginAvailable, devLogin, isEmail } from './auth.js';
-import { t, storedLang, applyI18n } from './i18n.js';
+import { I18N, translator, storedLang, applyI18n } from './i18n.js';
 
 const L = storedLang();
-const T = (k) => t(L, k);
+// Callable-proxy translator: T('key') and T.key both work (task 27 unify).
+const T = translator(I18N, L);
 
 const root = document.getElementById('admin-root');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -84,11 +84,8 @@ const $main = document.getElementById('main');
 const $langBtn = document.getElementById('langBtn');
 const $title = document.getElementById('pageTitle');
 
-// translator() returns a function; wrap it so `T.key` property access works.
-const t = () => {
-  const f = translator(DICT, state.lang);
-  return new Proxy({}, { get: (_, k) => f(String(k)) });
-};
+// translator() is a callable Proxy: t('key') and t.key both work.
+const t = () => translator(DICT, state.lang);
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -105,6 +102,8 @@ function peekTicket(slug) {
     return Boolean(JSON.parse(localStorage.getItem('evvy:tickets') || '{}')[slug]);
   } catch (e) { return false; }
 }
+
+const isStaff = () => state.me?.role === 'admin' || state.me?.role === 'staff';
 
 function render() {
   const T = t();
@@ -132,7 +131,7 @@ function render() {
         <span class="small muted">${T.yourCode}</span>
         <strong style="font-family:ui-monospace,Menlo,monospace;font-size:18px;letter-spacing:.04em">${esc(r.ticket_code)}</strong>
       </div>
-      <a class="btn block" href="/scan.html" style="text-align:center;text-decoration:none">${T.openScanner}</a>`;
+      ${isStaff() ? `<a class="btn block" href="/scan.html" style="text-align:center;text-decoration:none">${T.openScanner}</a>` : ''}`;
   } else if (!state.me) {
     body = `
       <div class="card">

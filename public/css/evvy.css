@@ -500,8 +500,7 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}
 .lctable th{color:var(--muted);font-weight:600}
 .rule{border:none;border-top:1px solid var(--line);margin:16px 0}
 
-/* ---------- 6c. Networking + live captions (task 23) ---------- */
-/* large-text caption viewer (black stage like .captions, scrollable) */
+/* ---------- 6c. Networking + live captions (task 23) ---------- *//* large-text caption viewer (black stage like .captions, scrollable) */
 .capview{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;font-size:22px;line-height:1.4}
 .capview .capline{display:flex;flex-direction:column;gap:2px}
 .capview .capline p{margin:0}
@@ -509,3 +508,10 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}
 .capview .capline .tag{align-self:flex-start}
 .capview .capwait{color:#BDBDC9;margin:0}
 .members-box{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+
+/* ---------- 6d. AI studio + assistant v2 (task 21) ---------- */
+/* deep links in assistant answers: chips, not underlined text links */
+.msgs .msg .bubble .sugg{margin-top:8px}
+.msgs .msg .bubble .sugg a.chip{text-decoration:none;color:var(--ink)}
+.msgs .msg .bubble .sugg a.chip:hover{border-color:var(--accent)}
+.msgs .msg .bubble .row.wrap{margin-top:6px}

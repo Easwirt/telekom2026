@@ -47,7 +47,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **How full each room is:** live occupancy, with a suggestion to switch to a quieter parallel session when a room is filling up.
 - **Reminders:** for example "your breakout starts in 10 min, ~3 min walk", with a button to show the route.
 - **Indoor map:** floors with floor plans, points of interest (toilets, food, exits), a real routed path with step-by-step directions — including a step-free option — and a per-room page as the target of room QR codes.
-- **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join.
+- **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join. The server grounds every answer in the event data plus the user's agenda, strips references it cannot verify, only builds links from an allow-list, caches repeated questions (10 min), and answers trivial questions (Wi‑Fi, help desk) straight from the config without calling the AI. Every AI call is metered (`ai_usage`) and capped daily (`ai_limits` → HTTP 429).
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them — `networking.html` lists interest groups and organizer-hosted lunch/networking spots (with room links to the map) that anyone can join.
 - **Live captions:** `captions.html` shows large-text captions per session with an EN/SK/DE language switch; staff/speakers get a caption console and admins a scripted demo transcript.
@@ -58,6 +58,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - Announcements sent to all attendees.
 - A **config editor**: change the JSON in the browser and the app updates straight away, then export the result as `event.js`.
 - An **event lifecycle screen** (`events-admin.html`): duplicate an event into an editable draft, import data (JSON config, sessions/speakers CSV with a dry-run check, or a Google Sheet link), upload branding (logo, hero, accent colour), build simple info pages (FAQ and sponsors templates), hand out printable QR-code sheets (one QR for the event, one per room), export all event data as one re-importable JSON file, and preview a draft as an attendee (with a visible PREVIEW ribbon). Draft events are hidden from attendees until published.
+- An **AI studio** (`ai-studio.html`, admins/staff): a deterministic checks panel (incomplete config, schedule conflicts — no AI) and per-item "Generate → Review/edit → Apply" flows for session descriptions, program translations (land in `events.config.i18n`), announcements, an attendee FAQ page, and quiz questions from pasted material. Drafts are returned by the API and persisted only through the explicit apply step.
 
 ## Reusing it for another event
 
@@ -90,6 +91,8 @@ public/               – the whole frontend, served statically by Express
                         pages editor, QR sheet, export, draft preview)
   networking.html     – meetup groups & lunch/networking spots (task 23)
   captions.html       – live captions with translation + staff console (task 23)
+  ai-studio.html      – organizer AI studio: checks + generate/review/apply (task 21)
+  assistant.html      – attendee assistant chat (grounded, validated links)
   css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
   styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample
@@ -101,7 +104,8 @@ public/               – the whole frontend, served statically by Express
 These parts are simulated and would be replaced in production:
 - Room occupancy is simulated. In production it would come from check-ins or sensors.
 - The caption source is MOCKED (labelled in the UI): staff type lines or admins run a scripted 12-line demo transcript — there is no audio capture or speech-to-text. Translation to the viewer language is real (server-side via the configured LLM fast model, cached per caption) and falls back to the original text with an "original" badge when the LLM is unavailable.
-- The assistant matches keywords. In production it would call a language model.
+- "Quiz from material" in the AI studio works with **pasted text only**: loading an uploaded `.txt` by material ID needs the materials store (a later task) and returns `material_unavailable` — labelled as mocked in the UI.
+- With no `LLM_API_KEY` configured, the AI endpoints return 503 `llm_unavailable` while the deterministic checks and config-based answers still work.
 - Slides and photos are placeholders.
 - The map's "You are here" is the room whose QR code or link was opened — there is no real indoor positioning (no GPS/beacons).
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.

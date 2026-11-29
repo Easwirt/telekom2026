@@ -49,6 +49,8 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **Indoor map:** an animated route and step-by-step directions between buildings.
 - **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join.
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
+- **Works offline:** the app shell, event info (config, agenda, map, announcements, pages, materials) and the last-visited pages keep working without a network, with an offline banner while you are disconnected.
+- **Offline ticket scanning for staff:** the scanner queues scans on the device (IndexedDB) when offline, validates them against a roster downloaded earlier, and syncs everything idempotently when the connection returns.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them.
 - **Materials:** slides unlock after each session, plus event photos, session ratings and overall feedback.
 
@@ -97,6 +99,7 @@ These parts are simulated and would be replaced in production:
 - Captions are scripted lines. In production they would come from speech-to-text plus translation.
 - The assistant matches keywords. In production it would call a language model.
 - Slides and photos are placeholders.
+- Offline ticket validation uses a roster the staff device downloaded earlier (PoC trust model: the roster lives in the staff browser's local storage). In production it would be scoped, encrypted and refreshed per shift.
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 
 ## Comparison with existing tools

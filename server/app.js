@@ -8,6 +8,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { createUsersRouter } from './routes/users.js';
 import { createEventsRouter } from './routes/events.js';
 import { createCheckinRouter } from './routes/checkin.js';
+import { createCheckinSyncRouter } from './routes/checkin-sync.js';
 import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
 import { createQuizRouter } from './routes/quiz.js';
@@ -47,6 +48,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createChatRouter(db));
   app.use('/api/events', createStatsRouter(db));
   app.use('/api/events', createMapsRouter(db));
+  app.use('/api/events', createCheckinSyncRouter(db));
   // live.js guards only its own subpaths (questions, votes, reactions,
   // announcements), so mount order no longer matters for the routers above.
   app.use('/api/events', createLiveRouter(db));

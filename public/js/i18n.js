@@ -145,9 +145,17 @@ export function nextLang(lang) {
   return LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
 }
 
-/* dict: { en: {...}, sk: {...}, de: {...} } — falls back to EN, then the key. */
+/* dict: { en: {...}, sk: {...}, de: {...} } — returns a callable proxy: both
+   T('key') and T.key work (stats.js calls it like a function, checkin.js /
+   map.js like a map), chosen language over EN, unknown keys fall back to the
+   key name itself. */
 export function translator(dict, lang) {
-  return (key) => dict[lang]?.[key] ?? dict.en[key] ?? key;
+  const l = LANGS.includes(lang) ? lang : 'en';
+  const merged = { ...dict.en, ...dict[l] };
+  const fn = (key) => (key in merged ? merged[key] : String(key));
+  return new Proxy(fn, {
+    get: (target, prop) => (typeof prop === 'string' ? target(prop) : target[prop]),
+  });
 }
 
 /* fetch helper: JSON in/out, throws {status, code} on error responses. */

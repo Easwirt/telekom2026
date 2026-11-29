@@ -7,6 +7,8 @@ import { api, ApiError } from './api.js';
 import { getSession, requestMagicLink, devLogin, devLoginAvailable, logout as authLogout, isEmail } from './auth.js';
 import { t, storedLang } from './i18n.js';
 import { applyAccent } from './accent.js';
+import { isOnline } from './offline.js'; // also wires the offline banner (task 17)
+import './pwa.js'; // registers /sw.js so / keeps working offline (task 17)
 
 // ---------- storage (safe) ----------
 const store = {
@@ -178,7 +180,18 @@ async function fetchEventConfig() {
 async function loadConfig() {
   const override = store.get('config', null); // organizer "Apply" (local preview)
   if (override) { CFG = override; return; }
-  CFG = (await fetchEventConfig().catch(() => null)) ?? window.EVENT_CONFIG ?? null;
+  try {
+    CFG = (await fetchEventConfig()) ?? window.EVENT_CONFIG ?? null;
+    // Remember the real config so an offline revisit shows it, not the demo.
+    if (CFG?.event) store.set('lastconfig', { slug: S.eventSlug, config: CFG });
+  } catch {
+    // Offline: the service worker serves /api/events/:slug/config from cache,
+    // but the /api/events list is live-only — fall back to the last real
+    // config, then to the bundled demo (public/event.js).
+    const saved = store.get('lastconfig', null);
+    CFG = saved?.config ?? window.EVENT_CONFIG ?? null;
+    if (saved?.slug) S.eventSlug = saved.slug;
+  }
 }
 
 // ---------- header ----------
@@ -610,7 +623,15 @@ function ask(q) {
 
 // ---------- boot ----------
 async function boot() {
-  S.user = await getSession().catch(() => null);
+  try {
+    S.user = await getSession();
+    if (S.user) store.set('user', S.user); // remembered for offline boot
+  } catch {
+    // /api/auth/me is per-user data and never cached: when it is simply
+    // unreachable (offline), restore the last known session so the cached
+    // event renders instead of the login screen (task 17).
+    S.user = isOnline() ? null : store.get('user', null);
+  }
   if (!S.user) { renderLogin(); return; }
 
   await loadConfig().catch(() => { CFG = window.EVENT_CONFIG ?? null; });

@@ -1,8 +1,14 @@
-/* Evvy — staff check-in scanner (task 05). ES module, no build step.
-   Checkpoint select, camera scanning via BarcodeDetector when the browser
-   supports it (with a manual code fallback everywhere else), and live
-   per-checkpoint counts polled every 5 s. Staff/admin only. */
-import { getLang, setLang, nextLang, translator, api } from './i18n.js';
+/* Evvy — staff check-in scanner (task 05, offline sync added in task 17).
+   ES module, no build step. Checkpoint select, camera scanning via
+   BarcodeDetector when the browser supports it (with a manual code fallback
+   everywhere else), and live per-checkpoint counts polled every 5 s.
+   Offline (task 17): scans that cannot reach the server are validated
+   against a roster downloaded earlier and queued in IndexedDB
+   {ticketCode, checkpointId, scannedAt}; the queue is flushed on page load
+   and whenever connectivity returns (batch endpoint, idempotent). */
+import { getLang, setLang, nextLang, api } from './i18n.js';
+import { isOnline, idbQueue, OFFLINE_STRINGS } from './offline.js';
+import './pwa.js'; // registers /sw.js so /scan.html itself works offline
 
 const DICT = {
   en: {
@@ -89,26 +95,86 @@ const state = {
   scanning: false,
   lastCode: '',
   lastCodeAt: 0,
-  result: null,       // { ok, duplicate?, message }
+  result: null,       // { ok, duplicate?, offline?, message }
   busy: false,
   error: null,
+  queue: null,        // idbQueue('scan-queue') — null when IndexedDB is missing
+  queueCount: 0,
+  roster: [],         // cached [{ticket_code,name}] for offline validation
+  flushing: false,
 };
 
 const $main = document.getElementById('main');
 const $langBtn = document.getElementById('langBtn');
 const $title = document.getElementById('pageTitle');
 
-const t = () => translator(DICT, state.lang);
+// Page strings with offline-feature strings on top; property access (T.key).
+const t = () => {
+  const lang = OFFLINE_STRINGS[state.lang] ? state.lang : 'en';
+  return {
+    ...DICT.en,
+    ...DICT[lang],
+    ...OFFLINE_STRINGS.en,
+    ...OFFLINE_STRINGS[lang],
+  };
+};
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+function isStaff() {
+  return !!state.me && ['staff', 'admin'].includes(state.me.role);
+}
+
+function readCache(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw == null ? fallback : JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function writeCache(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+}
+
 /* ---------- rendering ---------- */
+
+function resultCardHtml(T) {
+  const r = state.result;
+  if (!r) return '';
+  const cls = r.ok ? (r.duplicate ? '' : 'hero') : '';
+  const style = r.ok ? '' : 'border-color:var(--bad)';
+  const label = `${T.lastResult}${r.offline ? ' · offline' : ''}`;
+  const text = r.ok
+    ? (r.duplicate ? '⚠ ' + T.duplicate : '✓ ' + esc(r.message || T.checkedIn))
+    : '✕ ' + esc(r.message || T.errorGeneric);
+  return `<div class="card ${cls}" id="resultCard" style="${style}">
+    <span class="small muted">${label}</span>
+    <strong>${text}</strong>
+  </div>`;
+}
+
+function countsCardHtml(T) {
+  const counts = state.summary
+    .map((c) => `
+      <div class="row between" style="min-height:44px">
+        <span>${esc(c.name)}${c.kind === 'entrance' ? ' <span class="tag">entrance</span>' : ''}</span>
+        <strong class="big" data-count="${esc(c.id)}">${Number(c.count)}</strong>
+      </div>`)
+    .join('');
+  return `<div class="card" id="countsCard">
+    <strong>${T.counts}</strong>
+    ${counts || `<p class="muted">${T.loading}</p>`}
+  </div>`;
+}
 
 function render() {
   const T = t();
   document.documentElement.lang = state.lang;
   $langBtn.textContent = state.lang.toUpperCase();
   $title.textContent = T.title;
+  updateQueueChip();
 
   let body = '';
   if (state.error === 'forbidden' || state.error === 'unauthorized') {
@@ -125,13 +191,6 @@ function render() {
       .join('');
     const cpOptions = state.checkpoints
       .map((c) => `<option value="${esc(c.id)}" ${c.id === state.checkpointId ? 'selected' : ''}>${esc(c.name)}</option>`)
-      .join('');
-    const counts = state.summary
-      .map((c) => `
-        <div class="row between" style="min-height:44px">
-          <span>${esc(c.name)}${c.kind === 'entrance' ? ' <span class="tag">entrance</span>' : ''}</span>
-          <strong class="big" data-count="${esc(c.id)}">${Number(c.count)}</strong>
-        </div>`)
       .join('');
 
     body = `
@@ -153,17 +212,10 @@ function render() {
         <label for="code">${T.manual}</label>
         <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${T.codePlaceholder}">
         <button class="btn primary block" type="submit" ${state.checkpointId ? '' : 'disabled'}>${T.checkIn}</button>
+        ${isStaff() ? `<p class="small muted" style="margin-top:8px">${T.rosterNote}</p>` : ''}
       </form>
-      ${state.result ? `
-      <div class="card ${state.result.ok ? (state.result.duplicate ? '' : 'hero') : ''}"
-           style="${state.result.ok ? '' : 'border-color:var(--bad)'}">
-        <span class="small muted">${T.lastResult}</span>
-        <strong>${state.result.ok ? (state.result.duplicate ? '⚠ ' + T.duplicate : '✓ ' + T.checkedIn) : '✕ ' + esc(state.result.message || T.errorGeneric)}</strong>
-      </div>` : ''}
-      <div class="card">
-        <strong>${T.counts}</strong>
-        ${counts || `<p class="muted">${T.loading}</p>`}
-      </div>`;
+      ${resultCardHtml(T)}
+      ${countsCardHtml(T)}`;
   }
   $main.innerHTML = `${body}<p class="muted" style="text-align:center">${T.poweredBy}</p>`;
 }
@@ -171,7 +223,7 @@ function render() {
 function renderCountsOnly() {
   // Refresh the count figures without rebuilding the DOM (keeps camera/input state).
   const T = t();
-  const card = $main.querySelector('.card:last-of-type');
+  const card = document.getElementById('countsCard');
   if (!card) return;
   const rows = state.summary
     .map((c) => `
@@ -183,12 +235,143 @@ function renderCountsOnly() {
   card.innerHTML = `<strong>${T.counts}</strong>${rows || `<p class="muted">${T.loading}</p>`}`;
 }
 
+function renderResultOnly() {
+  // Swap the result card in place (keeps camera/input state on camera scans).
+  const T = t();
+  const el = document.getElementById('resultCard');
+  const html = resultCardHtml(T);
+  if (el && html) el.outerHTML = html;
+  else if (el) el.remove();
+  else if (html) {
+    const counts = document.getElementById('countsCard');
+    if (counts) counts.insertAdjacentHTML('beforebegin', html);
+  }
+}
+
+/* ---------- offline queue (task 17) ---------- */
+
+function makeQueue() {
+  try {
+    if ('indexedDB' in window) return idbQueue('scan-queue');
+  } catch (e) { /* ignore */ }
+  console.warn('[evvy] IndexedDB unavailable — offline scans will not be queued');
+  return null;
+}
+
+function updateQueueChip() {
+  const chip = document.getElementById('queueChip');
+  if (!chip) return;
+  const T = t();
+  if (state.queueCount > 0) {
+    chip.hidden = false;
+    chip.textContent = `${T.queued} (${state.queueCount})`;
+  } else {
+    chip.hidden = true;
+    chip.textContent = '';
+  }
+}
+
+function toast(text) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// Optimistic offline check-in: validate against the cached roster, always
+// queue the scan so the batch sync can give the final verdict.
+async function queueScan(ticketCode) {
+  const T = t();
+  const inRoster = state.roster.some((r) => r.ticket_code === ticketCode);
+  if (state.queue) {
+    try {
+      await state.queue.add({
+        ticketCode,
+        checkpointId: state.checkpointId,
+        scannedAt: new Date().toISOString(),
+      });
+      state.queueCount = await state.queue.count();
+    } catch (e) {
+      console.warn('[evvy] could not queue scan:', e?.message);
+    }
+  }
+  updateQueueChip();
+  state.result = inRoster
+    ? { ok: true, offline: true, message: T.checkedInOffline }
+    : { ok: false, offline: true, message: T.unknownOffline };
+}
+
+// Flush queued scans to the batch endpoint (page load or evvy:online).
+// Idempotent server-side; items the server cannot place are dropped from the
+// queue and reported as skipped.
+async function flushQueue() {
+  if (!state.queue || state.flushing || !isOnline() || !state.slug) return;
+  state.flushing = true;
+  const T = t();
+  try {
+    const items = await state.queue.all();
+    if (items.length) {
+      const res = await api(`/api/events/${encodeURIComponent(state.slug)}/checkins/batch`, {
+        method: 'POST',
+        body: {
+          items: items.map((i) => ({
+            ticketCode: i.ticketCode,
+            checkpointId: i.checkpointId,
+            scannedAt: i.scannedAt,
+          })),
+        },
+      });
+      const statuses = res.results ?? [];
+      let skipped = 0;
+      for (let i = 0; i < items.length; i++) {
+        const st = statuses[i]?.status ?? 'unknown_ticket';
+        if (st !== 'ok' && st !== 'duplicate') skipped += 1;
+        try { await state.queue.remove(items[i].id); } catch (e) { /* retry next sync */ }
+      }
+      state.queueCount = await state.queue.count();
+      updateQueueChip();
+      toast(skipped ? `${T.syncDone}: ${items.length - skipped} · ${skipped} ${T.unknownTicket}` : `${T.syncDone}: ${items.length}`);
+      await loadSummary();
+      renderCountsOnly();
+    }
+  } catch (e) {
+    console.warn('[evvy] flush failed:', e?.message ?? e);
+    /* still offline or sync failed — keep the queue */
+  }
+  state.flushing = false;
+}
+
+// Roster snapshot for offline validation (PoC trust model, staff only) —
+// downloaded when online, cached per event in localStorage.
+async function refreshRoster() {
+  if (!state.slug || !isStaff()) return;
+  if (isOnline()) {
+    try {
+      state.roster = await api(`/api/events/${encodeURIComponent(state.slug)}/checkins/roster`);
+      writeCache(`evvy:roster:${state.slug}`, state.roster);
+      return;
+    } catch (e) { /* fall back to the cached copy */ }
+  }
+  state.roster = readCache(`evvy:roster:${state.slug}`, []);
+}
+
 /* ---------- data ---------- */
 
 async function loadWhoAmI() {
   try {
     state.me = (await api('/api/auth/me')).user;
+    state.error = null;
+    if (state.me) writeCache('evvy:scanWho', { role: state.me.role });
   } catch (e) {
+    // Offline with a previously signed-in staff device: keep going (PoC).
+    const who = readCache('evvy:scanWho', null);
+    if (!isOnline() && who && ['staff', 'admin'].includes(who.role)) {
+      state.me = { role: who.role, offline: true };
+      state.error = null;
+      return;
+    }
     state.me = null;
     state.error = 'unauthorized';
   }
@@ -196,22 +379,40 @@ async function loadWhoAmI() {
 
 async function loadEvents() {
   if (state.error) return;
-  state.events = await api('/api/events');
-  if (!state.slug && state.events.length) state.slug = state.events[0].slug;
-  if (!state.events.some((e) => e.slug === state.slug) && state.events.length) state.slug = state.events[0].slug;
+  try {
+    state.events = await api('/api/events');
+    if (!state.slug && state.events.length) state.slug = state.events[0].slug;
+    if (!state.events.some((e) => e.slug === state.slug) && state.events.length) state.slug = state.events[0].slug;
+    if (state.slug) writeCache('evvy:lastEvent', state.slug);
+  } catch (e) {
+    if (!isOnline() && state.slug) {
+      // Degraded offline list: the cached event still scans.
+      state.events = [{ slug: state.slug, name: state.slug }];
+      return;
+    }
+    throw e;
+  }
 }
 
 async function loadCheckpoints() {
   if (state.error || !state.slug) return;
-  state.checkpoints = await api(`/api/events/${encodeURIComponent(state.slug)}/checkpoints`);
+  try {
+    state.checkpoints = await api(`/api/events/${encodeURIComponent(state.slug)}/checkpoints`);
+    writeCache(`evvy:cp:${state.slug}`, state.checkpoints);
+  } catch (e) {
+    state.checkpoints = readCache(`evvy:cp:${state.slug}`, []);
+    if (!state.checkpoints.length) throw e;
+  }
   if (!state.checkpoints.some((c) => c.id === state.checkpointId)) {
     state.checkpointId = state.checkpoints[0]?.id ?? '';
   }
 }
 
 async function loadSummary() {
-  if (state.error || !state.slug) return;
-  state.summary = await api(`/api/events/${encodeURIComponent(state.slug)}/checkins/summary`);
+  if (state.error || !state.slug || !isOnline()) return;
+  try {
+    state.summary = await api(`/api/events/${encodeURIComponent(state.slug)}/checkins/summary`);
+  } catch (e) { /* keep last known counts on transient/offline failures */ }
 }
 
 /* ---------- check-in ---------- */
@@ -222,24 +423,33 @@ async function checkIn(code, { fromCamera = false } = {}) {
   if (!ticketCode || !state.checkpointId || state.busy) return;
   state.busy = true;
   if (!fromCamera) render();
-  try {
-    const res = await api(`/api/events/${encodeURIComponent(state.slug)}/checkins`, {
-      method: 'POST',
-      body: { ticket_code: ticketCode, checkpoint_id: state.checkpointId },
-    });
-    state.result = res.duplicate
-      ? { ok: true, duplicate: true, message: T.duplicate }
-      : { ok: true, message: T.checkedIn };
-    await loadSummary();
-    if (fromCamera) renderCountsOnly(); else render();
-  } catch (err) {
-    state.result = {
-      ok: false,
-      message: err.code === 'unknown_ticket' ? T.unknownTicket : T.errorGeneric,
-    };
-    if (fromCamera) renderCountsOnly(); else render();
+  if (!isOnline()) {
+    await queueScan(ticketCode);
+  } else {
+    try {
+      const res = await api(`/api/events/${encodeURIComponent(state.slug)}/checkins`, {
+        method: 'POST',
+        body: { ticket_code: ticketCode, checkpoint_id: state.checkpointId },
+      });
+      state.result = res.duplicate
+        ? { ok: true, duplicate: true, message: T.duplicate }
+        : { ok: true, message: T.checkedIn };
+      await loadSummary();
+    } catch (err) {
+      if (err.status === undefined) {
+        // The request never reached the server (dropped mid-flight) — treat
+        // it like an offline scan and queue it.
+        await queueScan(ticketCode);
+      } else {
+        state.result = {
+          ok: false,
+          message: err.code === 'unknown_ticket' ? T.unknownTicket : T.errorGeneric,
+        };
+      }
+    }
   }
   state.busy = false;
+  if (fromCamera) { renderCountsOnly(); renderResultOnly(); } else { render(); }
 }
 
 /* ---------- camera ---------- */
@@ -330,11 +540,13 @@ document.addEventListener('change', (e) => {
     state.checkpoints = [];
     state.checkpointId = '';
     state.summary = [];
+    state.roster = [];
     render();
     (async () => {
       try {
         await loadCheckpoints();
         await loadSummary();
+        await refreshRoster();
       } catch (err) { /* next poll retries */ }
       render();
     })();
@@ -353,12 +565,27 @@ document.addEventListener('submit', (e) => {
   }
 });
 
+// Connectivity flips (offline.js fires these on document).
+document.addEventListener('evvy:online', () => {
+  updateQueueChip();
+  flushQueue().then(refreshRoster);
+});
+document.addEventListener('evvy:offline', () => {
+  updateQueueChip();
+});
+
 /* ---------- boot + 5 s live counts ---------- */
 
 (async function init() {
-  try { state.slug = state.slug || localStorage.getItem('evvy:lastEvent') || ''; } catch (e) { /* ignore */ }
+  // lastEvent is written via writeCache (JSON) — parse it the same way.
+  try { state.slug = state.slug || readCache('evvy:lastEvent', '') || ''; } catch (e) { /* ignore */ }
+  state.queue = makeQueue();
+  if (state.queue) {
+    try { state.queueCount = await state.queue.count(); } catch (e) { /* ignore */ }
+  }
   render();
   await loadWhoAmI();
+  await refreshRoster();
   try {
     await loadEvents();
     await loadCheckpoints();
@@ -367,13 +594,12 @@ document.addEventListener('submit', (e) => {
     state.error = err.code || err.message;
   }
   render();
+  flushQueue(); // replay scans queued in a previous offline session
 
   setInterval(async () => {
-    if (state.error) return;
-    try {
-      await loadSummary();
-      renderCountsOnly();
-    } catch (e) { /* keep last known counts on transient failures */ }
+    if (state.error || !isOnline()) return;
+    await loadSummary();
+    renderCountsOnly();
   }, 5000);
 })();
 

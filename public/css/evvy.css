@@ -476,3 +476,16 @@ textarea.note{min-height:72px;font-family:var(--font);font-size:var(--t-md);resi
   .slot{break-inside:avoid}
 }
 
+/* ---------- 6b. Notification center (task 16) ---------- */
+hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:var(--tap);width:100%}
+.switchrow .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.switchrow .lbl strong{font-size:var(--t-md);font-weight:600}
+.switchrow .lbl small{color:var(--muted);font-size:var(--t-xs);line-height:1.4}
+.switch{position:relative;flex:0 0 auto;width:52px;min-height:32px;height:32px;padding:0;border-radius:999px;border:1px solid var(--line2);background:var(--soft2);transition:background .15s var(--ease),border-color .15s var(--ease)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line2);transition:transform .15s var(--ease)}
+.switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translateX(20px);background:#fff;border-color:transparent}
+.item.notif{gap:8px}
+.item.notif.unread{border-color:var(--accent-line);box-shadow:inset 0 0 0 .5px var(--accent-line),var(--sh-1)}
+.small-btn{min-height:36px;padding:4px 14px;font-size:var(--t-sm)}

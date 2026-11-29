@@ -36,6 +36,7 @@ import { createFeedbackRouter } from './routes/feedback.js';
 import { createRecapRouter } from './routes/recap.js';
 import { createPrivacyRouter } from './routes/privacy.js'; // task 26
 import { createSecurityMiddleware, parseTrustProxy } from './middleware/security.js'; // task 26
+import { createTranscribeRouter, createSttStatusRouter, recordingsStatic } from './routes/transcribe.js'; // task 30
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -91,6 +92,9 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createOpsRouter(db)); // task 22: issues, staff portal data, moderation switch
   app.use('/api/events', createFeedbackRouter(db)); // task 24: ratings, survey, feedback summary
   app.use('/api/events', createRecapRouter(db)); // task 24: recap, photos, recordings
+  app.use('/api/events', createTranscribeRouter(db)); // task 30: audio chunks, transcription, replays
+  app.use('/api', createSttStatusRouter(db)); // task 30: GET /api/stt/status (admin)
+  app.use('/uploads/recordings', recordingsStatic()); // task 30: replay media, inline + Range
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createPagesAdminRouter(db)); // task 19 (mounted first: its admin/staff use() must not be shadowed by the admin-only routers below)
   app.use('/api/admin/events', createAdminEventsRouter(db));

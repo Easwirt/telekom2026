@@ -54,7 +54,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join. The server grounds every answer in the event data plus the user's agenda, strips references it cannot verify, only builds links from an allow-list, caches repeated questions (10 min), and answers trivial questions (Wi‑Fi, help desk) straight from the config without calling the AI. Every AI call is metered (`ai_usage`) and capped daily (`ai_limits` → HTTP 429).
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them — `networking.html` lists interest groups and organizer-hosted lunch/networking spots (with room links to the map) that anyone can join.
-- **Live captions:** `captions.html` shows large-text captions per session with an EN/SK/DE language switch; staff/speakers get a caption console and admins a scripted demo transcript.
+- **Live captions:** `captions.html` shows large-text captions per session with an EN/SK/DE language switch; staff/speakers get a caption console and admins a scripted demo transcript. **Real speech-to-text** (task 30): `transcribe.html` captures the room mic, transcribes it (server STT or the browser Web Speech fallback) and feeds the same caption pipeline; finished recordings become searchable replays at `replay.html` with transcript, chapters and an AI summary. Microphone capture needs HTTPS (or localhost): over plain http the page shows a notice and disables Start.
 - **Works offline:** the app shell, event info (config, agenda, map, announcements, pages, materials) and the last-visited pages keep working without a network, with an offline banner while you are disconnected.
 - **Offline ticket scanning for staff:** the scanner queues scans on the device (IndexedDB) when offline, validates them against a roster downloaded earlier, and syncs everything idempotently when the connection returns.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them.
@@ -108,6 +108,8 @@ public/               – the whole frontend, served statically by Express
                         pages editor, QR sheet, export, draft preview)
   networking.html     – meetup groups & lunch/networking spots (task 23)
   captions.html       – live captions with translation + staff console (task 23)
+  transcribe.html     – live transcription capture (speaker/staff, task 30)
+  replay.html         – session replay with synced transcript + chapters (task 30)
   trip.html           – AI trip planner wizard (task 29)
   ai-studio.html      – organizer AI studio: checks + generate/review/apply (task 21)
   assistant.html      – attendee assistant chat (grounded, validated links)
@@ -145,6 +147,16 @@ These parts are simulated and would be replaced in production:
 - Platform performance metrics (task 25) are collected in-process only (`request_metrics` ring buffer, last 20k API calls): uptime, DB latency, per-route p50/p95 and error rate — no Prometheus/Grafana.
 - Session recordings (task 24) are external https links only, entered by admins on the feedback-admin page — nothing is recorded, hosted or transcoded (labelled in the recap UI).
 - Privacy/retention (task 26): the rate limiter is in-process (single app instance — a multi-node deployment needs a shared store), and backups are manual — `scripts/backup.sh` plus a per-event JSON download; there is no scheduler or off-site storage. The rate limit numbers (10 magic links / 15 min, 120 writes / min) and the purge window (`retention_days`, default 365) are env-free constants chosen for the PoC.
+
+### Live transcription & session replays (task 30)
+
+Task 30 replaces the scripted caption demo with **real speech-to-text** and adds session replays:
+
+- **Capture page** `transcribe.html` (speaker/staff/admin): picks the session and spoken language, records the room microphone (optionally with the camera) with `MediaRecorder` (webm/opus), shows a live level meter, elapsed time, caption preview and upload status, and keeps a clear **"Recording" indicator** while active. Chunks (~5 s, ≤ 2 MB) go to `POST /api/events/:slug/sessions/:id/audio-chunk`; brief offline periods are bridged with an IndexedDB queue.
+- **Server STT** (optional): with `STT_BASE_URL`/`STT_API_KEY`/`STT_MODEL` (OpenAI-compatible `POST /audio/transcriptions`, `response_format=verbose_json`) set, every chunk is transcribed server-side and pushed as live captions with per-viewer translation. `GET /api/stt/status` (admin) reports `{server:true|false}` from a cached startup probe. **If the configured API has no STT endpoint (our case — the gateway offers no speech model), the server path is labelled "needs STT endpoint" and the browser Web Speech API (`SpeechRecognition`, language from the session) on the speaker device is the live caption path.** If neither is available, the task-23 manual/scripted caption modes remain.
+- **Replay**: on stop, chunks are concatenated to `full.webm` under the uploads volume (`uploads/recordings/<event>/<session>/<recId>/`), a `transcript.vtt`/`transcript.txt` is written from the timed captions, and the recording is registered in the task-24 `recordings` table (local `/uploads/...` path with HTTP Range support — the https-only rule keeps applying to external links). An LLM post-pass (fast model) stores a 5-bullet summary, chapters and key quotes in `recording_ai`; failures leave the replay usable without AI.
+- **Replay page** `replay.html?e=slug&s=sessionId` (attendee, public): player with a captions `<track>` (translated VTT via `?lang=sk|de` from the shared caption translation cache), clickable transcript that follows playback and seeks on tap, transcript search, chapters, AI summary, transcript download. Linked from the recap page and from the session sheet (which also shows a "This session is recorded" notice while a recording is active). A seeded demo replay for session `b1` makes the page demonstrable out of the box.
+- **Mocked / limits**: no server-side video transcoding (webm only — Safari playback of webm/opus is limited, noted in the replay UI), no speaker diarization. The seeded demo replay carries demo transcript lines (its audio is a generated tone fixture, not real speech).
 
 ## Comparison with existing tools
 

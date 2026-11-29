@@ -34,6 +34,16 @@ function requireItemId(kind, item, index) {
   return String(item.id);
 }
 
+// Session access levels (task 13) and the accepted capacity shapes.
+export const ACCESS_VALUES = ['open', 'optional', 'invite'];
+
+function capacityOrNull(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.trunc(n);
+}
+
 async function importEventConfigTx(client, config, { slug, status = 'draft' } = {}) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new TypeError('config must be an object shaped like window.EVENT_CONFIG');
@@ -75,27 +85,48 @@ async function importEventConfigTx(client, config, { slug, status = 'draft' } = 
 
   const speakers = Array.isArray(config.speakers) ? config.speakers : [];
   for (const [ordinal, speaker] of speakers.entries()) {
-      await client.query(
-        `insert into speakers (event_id, id, ordinal, name, role, bio, lang, photo_url)
-         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [
-          eventId,
-          requireItemId('speakers', speaker, ordinal),
-          ordinal,
-          speaker.name ?? '',
-          speaker.role ?? null,
-          speaker.bio ?? null,
-          speaker.lang ?? 'en',
-          speaker.photo_url ?? null,
-        ]
-      );
+    await client.query(
+      `insert into speakers (event_id, id, ordinal, name, role, bio, lang, photo_url, links)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        eventId,
+        requireItemId('speakers', speaker, ordinal),
+        ordinal,
+        speaker.name ?? '',
+        speaker.role ?? null,
+        speaker.bio ?? null,
+        speaker.lang ?? 'en',
+        speaker.photo_url ?? null,
+        JSON.stringify(Array.isArray(speaker.links) ? speaker.links : []),
+      ]
+    );
+  }
+
+  const tracks = Array.isArray(config.tracks) ? config.tracks : [];
+  for (const [ordinal, track] of tracks.entries()) {
+    await client.query(
+      `insert into tracks (event_id, id, ordinal, name, color)
+       values ($1, $2, $3, $4, $5)`,
+      [
+        eventId,
+        requireItemId('tracks', track, ordinal),
+        ordinal,
+        track.name ?? '',
+        track.color ?? null,
+      ]
+    );
   }
 
   const sessions = Array.isArray(config.sessions) ? config.sessions : [];
+  const trackIds = new Set(tracks.map((t) => String(t.id)));
   for (const [ordinal, session] of sessions.entries()) {
+    const track = session.track == null || session.track === '' ? null : String(session.track);
+    if (track && !trackIds.has(track)) {
+      throw new TypeError(`sessions[${ordinal}].track "${track}" does not match any tracks[].id`);
+    }
     await client.query(
-      `insert into sessions (event_id, id, ordinal, title, "start", "end", room, speakers, tags, "desc")
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      `insert into sessions (event_id, id, ordinal, title, "start", "end", room, speakers, tags, "desc", track, capacity, access)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [
         eventId,
         requireItemId('sessions', session, ordinal),
@@ -107,6 +138,9 @@ async function importEventConfigTx(client, config, { slug, status = 'draft' } = 
         Array.isArray(session.speakers) ? session.speakers : [],
         Array.isArray(session.tags) ? session.tags : [],
         session.desc ?? null,
+        track,
+        capacityOrNull(session.capacity),
+        ACCESS_VALUES.includes(session.access) ? session.access : 'open',
       ]
     );
   }
@@ -162,32 +196,47 @@ export async function getEventConfig(pool, slugOrId) {
   );
   if (!eventRow) return null;
 
-  const [rooms, speakers, sessions, announcements, people] = await Promise.all([
+  const [rooms, speakers, sessions, announcements, people, tracks] = await Promise.all([
     pool.query('select * from rooms where event_id = $1 order by ordinal', [eventRow.id]),
     pool.query('select * from speakers where event_id = $1 order by ordinal', [eventRow.id]),
     pool.query('select * from sessions where event_id = $1 order by ordinal', [eventRow.id]),
     pool.query('select * from config_announcements where event_id = $1 order by ordinal', [eventRow.id]),
     pool.query('select * from people where event_id = $1 order by ordinal', [eventRow.id]),
+    pool.query('select * from tracks where event_id = $1 order by ordinal', [eventRow.id]),
   ]);
   const raw = eventRow.config ?? {};
 
-  return compact({
+  // Task 13 contract: track/capacity/access/photo_url/links are OPTIONAL when
+  // read — defaults (no track, open access, empty links) and an empty tracks
+  // table are omitted, so a fresh event.js import still round-trips 1:1.
+  const out = compact({
     event: compact({ ...(raw.event ?? {}), name: eventRow.name, date: eventRow.date }),
     rooms: rooms.rows.map((r) =>
       compact({ id: r.id, name: r.name, building: r.building, floor: r.floor, capacity: r.capacity, x: r.x, y: r.y, w: r.w, h: r.h })
     ),
     entrance: raw.entrance,
     speakers: speakers.rows.map((s) =>
-      compact({ id: s.id, name: s.name, role: s.role, bio: s.bio, lang: s.lang, photo_url: s.photo_url })
+      compact({
+        id: s.id, name: s.name, role: s.role, bio: s.bio, lang: s.lang, photo_url: s.photo_url,
+        ...(Array.isArray(s.links) && s.links.length ? { links: s.links } : {}),
+      })
     ),
     sessions: sessions.rows.map((s) =>
-      compact({ id: s.id, title: s.title, start: s.start, end: s.end, room: s.room, speakers: s.speakers, tags: s.tags, desc: s.desc })
+      compact({
+        id: s.id, title: s.title, start: s.start, end: s.end, room: s.room, speakers: s.speakers, tags: s.tags, desc: s.desc,
+        track: s.track, capacity: s.capacity,
+        ...(s.access && s.access !== 'open' ? { access: s.access } : {}),
+      })
     ),
     announcements: announcements.rows.map((a) => compact({ at: a.at, text: a.text })),
     people: people.rows.map((p) =>
       compact({ name: p.name, from: p.from, role: p.role, tags: p.tags, langs: p.langs })
     ),
   });
+  if (tracks.rows.length) {
+    out.tracks = tracks.rows.map((t) => compact({ id: t.id, name: t.name, color: t.color }));
+  }
+  return out;
 }
 
 export async function listPublishedEvents(pool) {

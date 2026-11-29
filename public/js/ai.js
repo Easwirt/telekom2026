@@ -2,6 +2,11 @@
 // <body data-page>: "assistant" (attendee chat), "ai-admin" (draft config,
 // AI quiz, AI page) and "block-page" (renders a stored page). All AI calls
 // go through the server API — the LLM key stays on the server.
+// Task 21 (assistant v2): answers may carry validated deep links (rendered as
+// buttons) and sources (chips); loading and daily-limit messages are localized
+// via /js/i18n/ai.js.
+import { AI_I18N } from './i18n/ai.js';
+
 const I18N = {
   en: {
     assistantTitle: 'Event assistant',
@@ -111,7 +116,7 @@ const $ = (sel) => document.querySelector(sel);
 let lang = 'en';
 let eventSlug = null;
 
-const t = (key) => I18N[lang][key] ?? I18N.en[key] ?? key;
+const t = (key) => AI_I18N[lang]?.[key] ?? I18N[lang][key] ?? I18N.en[key] ?? key;
 const esc = (s) =>
   String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -226,6 +231,52 @@ async function bootAssistant() {
     return row;
   };
 
+  // Task 21: validated deep links as buttons + verified sources as chips.
+  const extras = (data) => {
+    const row = document.createElement('div');
+    row.className = 'stack';
+    row.style.gap = '6px';
+    const links = Array.isArray(data?.links) ? data.links : [];
+    if (links.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'sugg';
+      for (const link of links) {
+        if (typeof link?.href !== 'string' || !link.href.startsWith('/')) continue;
+        const a = document.createElement('a');
+        a.className = 'chip';
+        a.href = link.href;
+        a.textContent = String(link.label ?? link.href).slice(0, 60);
+        wrap.append(a);
+      }
+      if (wrap.children.length) row.append(wrap);
+    }
+    const src = data?.sources ?? {};
+    const ids = [...(Array.isArray(src.sessions) ? src.sessions : []), ...(Array.isArray(src.rooms) ? src.rooms : [])];
+    if (ids.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'row wrap';
+      wrap.style.gap = '6px';
+      const label = document.createElement('span');
+      label.className = 'small muted';
+      label.textContent = t('sourcesLabel');
+      wrap.append(label);
+      for (const id of ids.slice(0, 8)) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = String(id).slice(0, 40);
+        wrap.append(tag);
+      }
+      row.append(wrap);
+    }
+    return row.children.length ? row : null;
+  };
+
+  const errorBubble = (err) => {
+    if (err?.status === 429) return bubble(t('limitReached'), false, true);
+    if (err?.status === 503) return bubble(t('llmUnavailable'), false, true);
+    return bubble(err?.status === 401 ? t('signInBody') : t('aiError'), false, true);
+  };
+
   $('#composer').addEventListener('submit', async (e) => {
     e.preventDefault();
     const question = input.value.trim();
@@ -237,16 +288,19 @@ async function bootAssistant() {
     msgs.scrollTop = msgs.scrollHeight;
     input.value = '';
     try {
-      const { answer } = await api(`/api/events/${encodeURIComponent(eventSlug)}/assistant`, {
+      const data = await api(`/api/events/${encodeURIComponent(eventSlug)}/assistant`, {
         method: 'POST',
         body: { question },
       });
       pending.remove();
-      msgs.append(bubble(answer, false));
+      const row = bubble(data.answer, false);
+      const extra = extras(data);
+      if (extra) row.append(extra);
+      msgs.append(row);
       msgs.scrollTop = msgs.scrollHeight;
     } catch (err) {
       pending.remove();
-      msgs.append(bubble(err.status === 401 ? t('signInBody') : t('aiError'), false, true));
+      msgs.append(errorBubble(err));
     } finally {
       $('#send-btn').disabled = false;
       input.focus();

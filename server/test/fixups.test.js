@@ -262,7 +262,8 @@ test('admin AI routes allow staff: attendee 403, staff passes the role gate', as
 
       const allowed = await call(base, path, { method: 'POST', body, jar: staff });
       assert.equal(allowed.status, 503, `staff passes the role gate on ${path}`);
-      assert.equal((await allowed.json()).error, 'llm_not_configured');
+      // task 21 renamed the 503 code to llm_unavailable (was llm_not_configured)
+      assert.equal((await allowed.json()).error, 'llm_unavailable');
 
       const adminOk = await call(base, path, { method: 'POST', body, jar: admin });
       assert.equal(adminOk.status, 503, `admin still passes on ${path}`);

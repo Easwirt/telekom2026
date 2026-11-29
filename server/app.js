@@ -15,6 +15,7 @@ import { createAdminEventsRouter } from './routes/admin-events.js';
 import { createBuilderRouter } from './routes/builder.js';
 import { createQuizRouter } from './routes/quiz.js';
 import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
+import { createAiStudioRouter } from './routes/ai-studio.js';
 import { createChatRouter } from './routes/chat.js';
 import { createStatsRouter } from './routes/stats.js';
 import { createMapsRouter, uploadsStatic } from './routes/maps.js';
@@ -82,6 +83,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/admin/events', createAdminQrRouter(db)); // task 19
   app.use('/api/admin/events', createBuilderRouter(db));
   app.use('/api/admin/ai', createAdminAiRouter(db));
+  app.use('/api/admin/ai', createAiStudioRouter(db)); // task 21
   app.use('/uploads', uploadsStatic());
   // three.js ES module build + addons for the 3D venue map (task 28).
   app.use('/vendor/three', threeVendorStatic());

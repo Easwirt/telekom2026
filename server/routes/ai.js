@@ -6,7 +6,7 @@
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { requireAuth, requireRole } from '../auth.js';
-import { chat, chatJson, LlmError } from '../llm.js';
+import { chat, chatJson, checkLimit, LlmError } from '../llm.js';
 import { getEventConfig } from '../services/eventConfig.js';
 
 function str(value, max) {
@@ -44,31 +44,20 @@ async function uniquePageSlug(pool, eventId, base) {
   return `${base || 'page'}-${randomUUID().slice(0, 8)}`;
 }
 
-// Maps LLM client failures to HTTP: not configured -> 503, everything else
+// Maps LLM client failures to HTTP: not configured -> 503 `llm_unavailable`
+// (task 21 contract), usage cap hit -> 429 `ai_limit_reached`, everything else
 // (timeout, upstream HTTP error, unparsable JSON, empty answer) -> 502.
-function handleAiError(err, req, res, next) {
+export function handleAiError(err, req, res, next) {
   if (err instanceof LlmError) {
+    if (err.code === 'ai_limit_reached') return res.status(429).json({ error: 'ai_limit_reached' });
     const status = err.code === 'llm_not_configured' ? 503 : 502;
-    return res.status(status).json({ error: err.code });
+    const code = err.code === 'llm_not_configured' ? 'llm_unavailable' : err.code;
+    return res.status(status).json({ error: code });
   }
   next(err);
 }
 
 // ---- Prompt builders ------------------------------------------------------
-
-function assistantMessages(eventName, configJson) {
-  return [
-    {
-      role: 'system',
-      content:
-        `You are the Evvy event assistant for the event "${eventName}". ` +
-        'Answer the attendee using ONLY the event data below. Be concise and concrete. ' +
-        'Reply in the language of the question (English, Slovak or German). ' +
-        'If the answer is not in the data, say you do not know and point to the help desk.\n\n' +
-        `EVENT DATA (JSON):\n${configJson}`,
-    },
-  ];
-}
 
 function draftMessages(description) {
   return [
@@ -90,6 +79,179 @@ function draftMessages(description) {
         `DESCRIPTION:\n${description}`,
     },
   ];
+}
+
+// ---- Assistant v2 (task 21) -------------------------------------------------
+// Grounded + validated: the model must answer from real event data and return
+// candidate references; the server drops every id it cannot verify against the
+// DB and builds deep links ONLY from an allow-list. Trivial questions (Wi-Fi,
+// help desk) are answered straight from the config — no LLM call, no metering —
+// and identical questions hit a 10-minute cache ("AI only when needed").
+
+const ASSISTANT_CACHE_TTL_MS = 10 * 60 * 1000;
+const assistantCache = new Map(); // key -> { at, payload }
+
+const FALLBACK_ANSWERS = {
+  en: "I don't have that information — please ask at the help desk.",
+  sk: 'Túto informáciu nemám — opýtajte sa na infopulte.',
+  de: 'Diese Information habe ich nicht — fragen Sie am Infopoint.',
+};
+
+const LANG_HINTS = {
+  sk: ['ako', 'kde', 'kedy', 'co', 'čo', 'aky', 'aký', 'aka', 'aká', 'prosim', 'prosím', 'dakujem', 'ďakujem', 'kolko', 'koľko', 'kde', 'je', 'sa', 'na', 'moje', 'moj', '.session'],
+  de: ['wie', 'wo', 'wann', 'was', 'ist', 'sind', 'der', 'die', 'das', 'und', 'bitte', 'danke', 'gibt', 'mein', 'meine', 'fur', 'für', 'koennen', 'können', 'ich'],
+  en: ['what', 'where', 'when', 'how', 'which', 'who', 'please', 'thanks', 'can', 'does', 'the', 'and', 'need', 'show', 'tell', 'are', 'room', 'session'],
+};
+
+// user.lang unless the question is clearly written in another language:
+// Slovak/German diacritics win outright, else keyword votes must clearly beat
+// the fallback language.
+export function detectQuestionLang(question, fallback = 'en') {
+  const q = ` ${String(question).toLowerCase()} `;
+  if (/[ľšťžôňŕĺ]/.test(q)) return 'sk';
+  if (/[äöüß]/.test(q)) return 'de';
+  const counts = { en: 0, sk: 0, de: 0 };
+  for (const [lang, words] of Object.entries(LANG_HINTS)) {
+    for (const w of words) if (q.includes(` ${w} `)) counts[lang] += 1;
+  }
+  let best = fallback;
+  for (const lang of Object.keys(counts)) {
+    if (lang !== fallback && counts[lang] >= 2 && counts[lang] > counts[fallback]) best = lang;
+  }
+  return best;
+}
+
+// Trivial questions answered from the config without any LLM call.
+const WIFI_RE = /wi[\s-]?fi|wlan|ssid|password|passwort|heslo/;
+const HELP_RE = /help[\s-]?desk|infopoint|info point|infopult|hotline|support/;
+const TRIVIAL_TEXT = {
+  en: {
+    wifi: (w) => `Wi-Fi network: ${w.ssid ?? '—'}, password: ${w.password ?? '—'}.`,
+    help: (h) => `Help desk: ${h}.`,
+  },
+  sk: {
+    wifi: (w) => `Wi-Fi sieť: ${w.ssid ?? '—'}, heslo: ${w.password ?? '—'}.`,
+    help: (h) => `Infopult (pomoc): ${h}.`,
+  },
+  de: {
+    wifi: (w) => `WLAN-Netzwerk: ${w.ssid ?? '—'}, Passwort: ${w.password ?? '—'}.`,
+    help: (h) => `Helpdesk: ${h}.`,
+  },
+};
+
+export function trivialAnswer(question, config, lang) {
+  const q = ` ${String(question).toLowerCase()} `;
+  const t = TRIVIAL_TEXT[lang] ?? TRIVIAL_TEXT.en;
+  const wifi = config?.event?.wifi ?? null;
+  const helpdesk = config?.event?.helpdesk ?? null;
+  const parts = [];
+  if (WIFI_RE.test(q) && wifi && (wifi.ssid || wifi.password)) parts.push(t.wifi(wifi));
+  if (HELP_RE.test(q) && helpdesk) parts.push(t.help(helpdesk));
+  if (!parts.length) return null;
+  return { answer: parts.join(' '), lang, sources: { sessions: [], rooms: [] }, links: [] };
+}
+
+function normalizeQuestionKey(question) {
+  return String(question).toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function assistantMessages(eventName, eventSlug, contextJson) {
+  return [
+    {
+      role: 'system',
+      content:
+        `You are the Evvy event assistant for the event "${eventName}". ` +
+        'Answer the attendee using ONLY the event data below. Be concise and concrete. ' +
+        'Reply in the language of the question (English, Slovak or German). ' +
+        'If the answer is not in the data, say you do not know and point to the help desk.\n\n' +
+        'Also suggest tappable deep links. Reply with ONLY a JSON object, no markdown:\n' +
+        '{ "answer": string, "sessionIds": [string], "roomIds": [string], "links": [ { "label": string, "href": string } ] }\n' +
+        'Rules: "answer" is the reply text; sessionIds/roomIds are ids from the EVENT DATA you actually ' +
+        'used (empty arrays when none); links are optional helpers. Allowed link hrefs ONLY:\n' +
+        `"/?s=<sessionId>", "/map.html?e=${eventSlug}&to=<roomId>", "/register.html?event=${eventSlug}", "/live.html?event=${eventSlug}", "/play.html?event=${eventSlug}".\n\n` +
+        `EVENT DATA (JSON):\n${contextJson}`,
+    },
+  ];
+}
+
+// Lenient parse of the model reply: prefers the JSON contract, falls back to
+// treating the whole text as the answer (so plain-text replies still work).
+export function parseAssistantReply(text) {
+  const raw = String(text ?? '').trim();
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+  const body = fenced ? fenced[1] : raw;
+  const start = body.indexOf('{');
+  if (start >= 0) {
+    for (let end = body.lastIndexOf('}'); end > start; end--) {
+      try {
+        const parsed = JSON.parse(body.slice(start, end + 1));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof parsed.answer === 'string') {
+          const ids = (v) =>
+            Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()) : [];
+          return {
+            answer: parsed.answer,
+            sessionIds: ids(parsed.sessionIds),
+            roomIds: ids(parsed.roomIds),
+            links: Array.isArray(parsed.links) ? parsed.links : [],
+          };
+        }
+      } catch {
+        /* shrink the window and retry */
+      }
+    }
+  }
+  return { answer: body, sessionIds: [], roomIds: [], links: [] };
+}
+
+// Only these link shapes may ever reach the browser (the href is rebuilt
+// server-side from validated ids, so query noise in the model output is fine).
+// Order matters: the deep-link patterns must be tried before any bare-path one.
+const LINK_PATTERNS = [
+  { re: /^\/\?(?:[^#]*&)?s=([A-Za-z0-9_-]{1,80})(?:&[^#]*)?$/, kind: 'session' },
+  { re: /^\/map\.html(?:\?[^#]*)?$/, kind: 'room' },
+  { re: /^\/register\.html(?:\?[^#]*)?$/, kind: 'register' },
+  { re: /^\/live\.html(?:\?[^#]*)?$/, kind: 'live' },
+  { re: /^\/play\.html(?:\?[^#]*)?$/, kind: 'play' },
+];
+
+const LINK_DEFAULT_LABEL = { session: 'Open session', room: 'Show route', register: 'Register', live: 'Live', play: 'Quiz' };
+
+// Builds deep links from the model's suggestions: only allow-listed paths,
+// ids re-checked against the validated reference sets, hrefs rebuilt here.
+export function buildAssistantLinks(rawLinks, eventSlug, valid) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(rawLinks) ? rawLinks.slice(0, 6) : []) {
+    const href = String(typeof raw === 'object' && raw !== null ? raw?.href ?? '' : raw ?? '').trim();
+    const label = String(typeof raw === 'object' && raw !== null ? raw?.label ?? '' : '').trim().slice(0, 60);
+    if (!href || href.length > 500) continue;
+    let kind = null;
+    let id = null;
+    for (const p of LINK_PATTERNS) {
+      const m = href.match(p.re);
+      if (m) {
+        kind = p.kind;
+        id = m[1] ?? null;
+        break;
+      }
+    }
+    if (!kind) continue; // not on the allow-list → dropped
+    let finalHref = null;
+    if (kind === 'session') {
+      if (!valid.sessions.includes(id)) continue;
+      finalHref = `/?s=${encodeURIComponent(id)}`;
+    } else if (kind === 'room') {
+      const to = href.match(/[?&]to=([A-Za-z0-9_-]{1,80})/)?.[1];
+      if (!to || !valid.rooms.includes(to)) continue;
+      finalHref = `/map.html?e=${encodeURIComponent(eventSlug)}&to=${encodeURIComponent(to)}`;
+    } else {
+      finalHref = `/${kind}.html?event=${encodeURIComponent(eventSlug)}`;
+    }
+    if (seen.has(finalHref)) continue;
+    seen.add(finalHref);
+    out.push({ label: label || LINK_DEFAULT_LABEL[kind], href: finalHref });
+  }
+  return out;
 }
 
 function quizMessages(eventName, topic, count) {
@@ -137,7 +299,7 @@ export const SAFE_HREF_RE = /^(?:https?:|mailto:|#|\/)/;
 // Image sources: web or same-origin/data URLs.
 const SAFE_SRC_RE = /^(?:https?:\/\/|\/|data:image\/)/;
 
-function normalizeQuizQuestions(rawQuestions) {
+export function normalizeQuizQuestions(rawQuestions) {
   if (!Array.isArray(rawQuestions)) return [];
   const clean = [];
   for (const raw of rawQuestions.slice(0, 50)) {
@@ -270,7 +432,7 @@ export function createAiEventsRouter(pool) {
   async function loadEvent(req, res, next) {
     try {
       const { rows } = await pool.query(
-        'select id, slug, name from events where slug = $1 limit 1',
+        'select id, slug, name, updated_at from events where slug = $1 limit 1',
         [req.params.slug]
       );
       if (!rows[0]) return res.status(404).json({ error: 'not_found' });
@@ -281,7 +443,10 @@ export function createAiEventsRouter(pool) {
     }
   }
 
-  // Attendee assistant: any signed-in user, event config as grounding context.
+  // Attendee assistant v2 (task 21): grounded in config + the user's agenda +
+  // map POIs; validates the model's references, allow-lists links, caches
+  // identical questions for 10 min, answers trivial questions from config
+  // without the LLM, and meters/caps every real LLM call (429 when capped).
   router.post('/:slug/assistant', requireAuth, loadEvent, async (req, res, next) => {
     try {
       const question = str(req.body?.question, 2000);
@@ -289,22 +454,201 @@ export function createAiEventsRouter(pool) {
 
       const config = await getEventConfig(pool, req.event.slug);
       if (!config) return res.status(404).json({ error: 'not_found' });
+
+      // Language: the user's profile language unless the question clearly
+      // differs; an explicit ?lang body value wins when valid.
+      const fallbackLang = ['en', 'sk', 'de'].includes(req.body?.lang) ? req.body.lang : req.user.lang;
+      const lang = detectQuestionLang(question, fallbackLang);
+
+      // "AI only when needed": trivial config questions and cached questions
+      // never reach the LLM (and never touch ai_usage).
+      const trivial = trivialAnswer(question, config, lang);
+      if (trivial) return res.json(trivial);
+
+      const version = new Date(req.event.updated_at ?? 0).getTime();
+      const cacheKey = `${req.event.slug}|${lang}|${version}|${normalizeQuestionKey(question)}`;
+      const cached = assistantCache.get(cacheKey);
+      if (cached && Date.now() - cached.at < ASSISTANT_CACHE_TTL_MS) {
+        return res.json(cached.payload);
+      }
+
+      // Context = config + the user's agenda + map POIs (tables checked via
+      // to_regclass so a partial deployment still works).
+      const agenda = [];
+      const pois = [];
+      if (req.user?.id) {
+        const hasAgenda = await pool.query(`select to_regclass('agenda_items') as reg`);
+        if (hasAgenda.rows[0]?.reg) {
+          const { rows } = await pool.query(
+            `select session_id from agenda_items where user_id = $1 and event_id = $2 limit 50`,
+            [req.user.id, req.event.id]
+          );
+          agenda.push(...rows.map((r) => r.session_id));
+        }
+      }
+      const hasPois = await pool.query(`select to_regclass('map_pois') as reg`);
+      if (hasPois.rows[0]?.reg) {
+        const { rows } = await pool.query(
+          `select kind, name from map_pois where event_id = $1 limit 60`,
+          [req.event.id]
+        );
+        pois.push(...rows.map((p) => ({ kind: p.kind, name: p.name })));
+      }
       const context = JSON.stringify({
         event: config.event,
         rooms: config.rooms,
         sessions: config.sessions,
         announcements: config.announcements,
         people: config.people,
+        myAgenda: agenda,
+        mapPois: pois,
       });
 
-      const answer = await chat({
+      await checkLimit(pool, { userId: req.user.id });
+      const reply = await chat({
         messages: [
-          ...assistantMessages(req.event.name, context),
+          ...assistantMessages(req.event.name, req.event.slug, context),
           { role: 'user', content: question },
         ],
+        meter: { pool, eventId: req.event.id, userId: req.user.id, feature: 'assistant' },
       });
-      if (!answer.trim()) throw new LlmError('llm_bad_response');
-      res.json({ answer: answer.trim().slice(0, 4000) });
+      const parsed = parseAssistantReply(reply);
+      const answer = parsed.answer.trim().slice(0, 4000);
+      if (!answer) throw new LlmError('llm_bad_response');
+
+      // Validate every candidate id against the DB; unknown ids are dropped.
+      const wanted = (arr) =>
+        [...new Set(arr.map((s) => String(s).trim().slice(0, 80)).filter((s) => /^[A-Za-z0-9_-]{1,80}$/.test(s)))].slice(0, 20);
+      const sIds = wanted(parsed.sessionIds);
+      const rIds = wanted(parsed.roomIds);
+      const [sRows, rRows] = await Promise.all([
+        sIds.length
+          ? pool.query(`select id from sessions where event_id = $1 and id = any($2::text[])`, [req.event.id, sIds])
+          : Promise.resolve({ rows: [] }),
+        rIds.length
+          ? pool.query(`select id from rooms where event_id = $1 and id = any($2::text[])`, [req.event.id, rIds])
+          : Promise.resolve({ rows: [] }),
+      ]);
+      const valid = { sessions: sRows.rows.map((r) => r.id), rooms: rRows.rows.map((r) => r.id) };
+      const links = buildAssistantLinks(parsed.links, req.event.slug, valid);
+
+      // The model claimed facts (ids/links) but none survived validation:
+      // the answer may be hallucinated — fall back to the safe reply.
+      const claimed = parsed.sessionIds.length + parsed.roomIds.length + (Array.isArray(parsed.links) ? parsed.links.length : 0);
+      if (claimed > 0 && valid.sessions.length === 0 && valid.rooms.length === 0 && links.length === 0) {
+        const payload = {
+          answer: FALLBACK_ANSWERS[lang] ?? FALLBACK_ANSWERS.en,
+          lang,
+          sources: { sessions: [], rooms: [] },
+          links: [],
+        };
+        assistantCache.set(cacheKey, { at: Date.now(), payload });
+        return res.json(payload);
+      }
+
+      const payload = {
+        answer,
+        lang,
+        sources: { sessions: valid.sessions, rooms: valid.rooms },
+        links,
+      };
+      assistantCache.set(cacheKey, { at: Date.now(), payload });
+      if (assistantCache.size > 500) {
+        // keep the cache bounded: drop the oldest quarter
+        const keys = [...assistantCache.keys()].slice(0, Math.ceil(assistantCache.size / 4));
+        for (const k of keys) assistantCache.delete(k);
+      }
+      res.json(payload);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Recommendations (task 21): top 3 sessions by tag overlap with the user's
+  // agenda, scored in JS; the LLM only writes a one-line reason and any LLM
+  // failure degrades to empty reasons — the list itself is always real data.
+  router.get('/:slug/recommendations', requireAuth, loadEvent, async (req, res, next) => {
+    try {
+      const config = await getEventConfig(pool, req.event.slug);
+      if (!config) return res.status(404).json({ error: 'not_found' });
+      const sessions = Array.isArray(config.sessions) ? config.sessions : [];
+
+      // The user's agenda (when the table exists) drives the tag weights.
+      let agendaIds = [];
+      const hasAgenda = await pool.query(`select to_regclass('agenda_items') as reg`);
+      if (hasAgenda.rows[0]?.reg) {
+        const { rows } = await pool.query(
+          `select session_id from agenda_items where user_id = $1 and event_id = $2 limit 50`,
+          [req.user.id, req.event.id]
+        );
+        agendaIds = rows.map((r) => r.session_id);
+      }
+      const agendaSet = new Set(agendaIds);
+
+      // Tag overlap score: tags of the sessions on the user's agenda.
+      const tagWeight = new Map();
+      for (const s of sessions) {
+        if (!agendaSet.has(s.id)) continue;
+        for (const tag of Array.isArray(s.tags) ? s.tags : []) {
+          tagWeight.set(tag, (tagWeight.get(tag) ?? 0) + 1);
+        }
+      }
+      const scored = sessions
+        .filter((s) => !agendaSet.has(s.id))
+        .map((s) => {
+          const tags = Array.isArray(s.tags) ? s.tags : [];
+          const score = tags.reduce((sum, tag) => sum + (tagWeight.get(tag) ?? 0), 0);
+          return { session: s, score };
+        });
+      // With agenda overlap: score first; without: schedule order.
+      scored.sort((a, b) => b.score - a.score);
+      const top = scored.slice(0, 3);
+
+      const items = top.map(({ session }) => ({
+        sessionId: session.id,
+        title: session.title,
+        start: session.start,
+        end: session.end,
+        room: session.room ?? null,
+        roomName: config.rooms?.find((r) => r.id === session.room)?.name ?? null,
+        tags: Array.isArray(session.tags) ? session.tags : [],
+        reason: '',
+      }));
+
+      // One LLM call writes the one-line reasons; failure = empty reasons.
+      if (items.length) {
+        try {
+          await checkLimit(pool, { userId: req.user.id });
+          const parsed = await chatJson({
+            messages: [
+              {
+                role: 'system',
+                content:
+                  `You write one-line recommendations for attendees of the event "${req.event.name}". ` +
+                  'Reply with ONLY a JSON object, no markdown:\n' +
+                  '{ "reasons": [ { "sessionId": string, "reason": string } ] }\n' +
+                  'Rules: exactly one entry per given session, "reason" <= 120 chars, in English, ' +
+                  'grounded ONLY in the session data given (no invented facts).',
+              },
+              {
+                role: 'user',
+                content: JSON.stringify({ agenda: agendaIds, sessions: items }),
+              },
+            ],
+            meter: { pool, eventId: req.event.id, userId: req.user.id, feature: 'recommendations' },
+          });
+          const reasons = new Map(
+            (Array.isArray(parsed?.reasons) ? parsed.reasons : [])
+              .filter((r) => r && typeof r.sessionId === 'string')
+              .map((r) => [r.sessionId, String(r.reason ?? '').trim().slice(0, 140)])
+          );
+          for (const item of items) item.reason = reasons.get(item.sessionId) ?? '';
+        } catch {
+          /* LLM unavailable or capped — recommendations still work */
+        }
+      }
+
+      res.json(items);
     } catch (err) {
       next(err);
     }

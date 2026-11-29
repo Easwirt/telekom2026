@@ -390,8 +390,12 @@ form[data-form="ask"]{bottom:calc(84px + env(safe-area-inset-bottom)) !important
 /* floor-plan editor (map.html) */
 .mapwrap{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--soft)}
 .mapwrap.draw{touch-action:none}
-.mapwrap img,.mapwrap svg{display:block;width:100%;height:auto}
-.mapwrap svg{position:absolute;inset:0}
+.mapwrap img{display:block;width:100%;height:auto}
+/* the svg fills the wrapper exactly (rooms/nodes use 0..100 coords): without
+   an image the wrapper's aspect-ratio defines the height, with an image the
+   img does — height:auto would let the square viewBox overflow and swallow
+   taps meant for the content below. */
+.mapwrap svg{position:absolute;inset:0;width:100%;height:100%}
 .maproom rect{fill:var(--accent);fill-opacity:.24;stroke:var(--accent);stroke-width:2px}
 .maproom text{fill:var(--accent-ink);font-weight:700}
 .maproom.tapped rect{fill-opacity:.55}

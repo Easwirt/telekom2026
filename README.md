@@ -142,6 +142,7 @@ These parts are simulated and would be replaced in production:
 - Google-Sheets import works only for sheets shared as "anyone with the link" — the server rewrites the link to Google's CSV export URL. No OAuth, no private sheets.
 - Subscription plans (task 25) are MOCKED and labelled in the UI: Free/Pro/Enterprise only set limits (max events, max attendees, AI calls/day) and a price label — there is no billing, checkout or invoicing. The `max_events` limit is enforced when organizers create events.
 - Platform performance metrics (task 25) are collected in-process only (`request_metrics` ring buffer, last 20k API calls): uptime, DB latency, per-route p50/p95 and error rate — no Prometheus/Grafana.
+- Session recordings (task 24) are external https links only, entered by admins on the feedback-admin page — nothing is recorded, hosted or transcoded (labelled in the recap UI).
 
 ## Comparison with existing tools
 

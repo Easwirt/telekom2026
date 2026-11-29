@@ -540,3 +540,29 @@ input[type=range]{width:100%;min-height:var(--tap);border:none;background:transp
 .msgs .msg .bubble .sugg a.chip{text-decoration:none;color:var(--ink)}
 .msgs .msg .bubble .sugg a.chip:hover{border-color:var(--accent)}
 .msgs .msg .bubble .row.wrap{margin-top:6px}
+
+/* ---------- Feedback + recap (task 24) ---------- */
+/* inline star rating: 44px touch targets, accent when on */
+.stars{display:flex;gap:2px;flex-wrap:wrap}
+.stars button{min-width:var(--tap);min-height:var(--tap);border:none;background:transparent;font-size:26px;line-height:1;color:var(--line2);padding:0;border-radius:var(--r-md)}
+.stars button.on{color:var(--accent)}
+.stars button:focus-visible{outline:2px solid var(--focus)}
+/* photo gallery + moderation thumbnails */
+.photogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+@media (min-width:520px){.photogrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.photogrid figure{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.photogrid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-md);border:1px solid var(--line);display:block}
+.photogrid figcaption{font-size:var(--t-xs);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* tab row (chip scroller, same family as .channels) */
+.tabrow{display:flex;gap:var(--s2);overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.tabrow::-webkit-scrollbar{display:none}
+/* recording / material rows */
+.mrow{display:flex;align-items:center;gap:var(--s3);min-height:var(--tap)}
+.mrow .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:18px}
+.mrow .grow{flex:1;min-width:0}
+.mrow .grow strong{display:block;font-size:var(--t-md);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .grow small{display:block;color:var(--muted);font-size:var(--t-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* nps chips row */
+.npsrow{display:flex;gap:4px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.npsrow::-webkit-scrollbar{display:none}
+.npsrow .chip{flex:0 0 auto;min-width:44px}

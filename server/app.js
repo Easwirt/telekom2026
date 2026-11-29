@@ -23,6 +23,7 @@ import { createPagesAdminRouter } from './routes/pages-admin.js';
 import { createQrRouter, createAdminQrRouter } from './routes/qr.js';
 import { createMeetupsRouter } from './routes/meetups.js';
 import { createCaptionsRouter } from './routes/captions.js';
+import { createSpeakerRouter } from './routes/speaker.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -65,6 +66,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createNotificationsRouter(db));
   app.use('/api/events', createMeetupsRouter(db));
   app.use('/api/events', createCaptionsRouter(db));
+  app.use('/api/events', createSpeakerRouter(db)); // task 20
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createPagesAdminRouter(db)); // task 19 (mounted first: its admin/staff use() must not be shadowed by the admin-only routers below)
   app.use('/api/admin/events', createAdminEventsRouter(db));

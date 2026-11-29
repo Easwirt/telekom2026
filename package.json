@@ -11,6 +11,7 @@
     "start": "node server/index.js",
     "migrate": "node server/migrate.js",
     "seed:demo": "node server/seed-demo.js",
+    "demo:reset": "node server/seed-demo.js",
     "test": "node --test --test-concurrency=1 \"server/test/*.test.js\""
   },
   "dependencies": {

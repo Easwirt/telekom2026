@@ -260,17 +260,26 @@ test('studio: roles enforced (401 anon, 403 attendee/staff-ok)', async () => {
 
 test('check/:slug is deterministic and flags the seeded placeholders', async () => {
   await withServer(createApp({ pool }), async (base) => {
+    // Task 32 gave the demo event real content, so the placeholder checks run
+    // against a dedicated placeholder config (the point stands: the checker
+    // must flag missing descriptions, missing translations, no floor plan).
+    const phSlug = `studio-ph-${randomUUID().slice(0, 8)}`;
+    await importEventConfig(pool, {
+      event: { name: 'Placeholders', date: '', languages: ['en', 'sk', 'de'] },
+      rooms: [{ id: 'r1', name: 'Room 1', capacity: 40 }],
+      sessions: [{ id: 'p1', title: 'Talk', start: '09:00', end: '10:00', room: 'r1', desc: '[ADD DESCRIPTION]' }],
+    }, { slug: phSlug, status: 'published' });
     llmCalls = 0;
-    const res = await call(base, `/api/admin/ai/check/${slug}`, { jar: admin });
+    const res = await call(base, `/api/admin/ai/check/${phSlug}`, { jar: admin });
     assert.equal(res.status, 200);
     const { issues } = await res.json();
     assert.ok(Array.isArray(issues));
     const codes = new Set(issues.map((i) => i.code));
-    // seed data has placeholder descriptions, no translations, no floor plan
+    // placeholder config: placeholder desc, no translations, no floor plan
     assert.ok(codes.has('session_no_desc'), 'placeholder descs flagged');
     assert.ok(codes.has('missing_translations'), 'missing translations flagged');
     assert.ok(codes.has('no_floor_plan'), 'no floor plan flagged');
-    assert.ok(!codes.has('room_overlap'), 'seed schedule has no room overlap');
+    assert.ok(!codes.has('room_overlap'), 'single session has no room overlap');
     // deterministic: no LLM call was made
     assert.equal(llmCalls, 0);
     // every issue has severity + code + message

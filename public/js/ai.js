@@ -512,6 +512,63 @@ function renderBlock(block) {
     a.textContent = block.label;
     return a;
   }
+  // FAQ + sponsors blocks (task 19 templates): the pages editor stores them,
+  // so the public viewer renders them too (matches pages-admin normalizeBlocks).
+  if (block.type === 'faq') {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'grid';
+    wrap.style.gap = '10px';
+    for (const item of block.items ?? []) {
+      const el = document.createElement('div');
+      el.className = 'item';
+      const q = document.createElement('strong');
+      q.textContent = item?.q ?? '';
+      const a = document.createElement('span');
+      a.className = 'muted';
+      a.textContent = item?.a ?? '';
+      el.append(q, a);
+      wrap.append(el);
+    }
+    return wrap;
+  }
+  if (block.type === 'sponsors') {
+    const wrap = document.createElement('div');
+    wrap.className = 'hubgrid';
+    for (const item of block.items ?? []) {
+      const el = document.createElement('div');
+      el.className = 'item';
+      const src = typeof item?.logo === 'string' && /^(?:https?:\/\/|\/|data:image\/)/.test(item.logo) ? item.logo : '';
+      if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `${item?.name ?? 'Sponsor'} logo`;
+        img.loading = 'lazy';
+        img.style.maxHeight = '56px';
+        img.style.width = 'auto';
+        el.append(img);
+      }
+      const name = document.createElement('strong');
+      name.textContent = item?.name ?? '';
+      if (item?.tier) {
+        const tier = document.createElement('span');
+        tier.className = 'tag';
+        tier.textContent = item.tier;
+        el.append(name, tier);
+      } else {
+        el.append(name);
+      }
+      if (typeof item?.url === 'string' && SAFE_HREF_RE.test(item.url)) {
+        const link = document.createElement('a');
+        link.className = 'small';
+        link.href = item.url;
+        link.rel = 'noopener';
+        link.textContent = item.url.replace(/^https?:\/\//, '');
+        el.append(link);
+      }
+      wrap.append(el);
+    }
+    return wrap;
+  }
   return null;
 }
 

@@ -2,7 +2,7 @@
 
 An event companion that runs in the browser, so attendees don't need to download an app. It helps them find their way before, during and after an event, and it can be reused for any event by editing one config file.
 
-Built for the **"Beyond the Agenda: Reimagine the Digital Event Experience"** challenge. The example event is **TECH FORWARD**: 12 May 2027, around 200 attendees, 30 of them international guests, with parallel breakout sessions.
+Built for the **"Beyond the Agenda: Reimagine the Digital Event Experience"** challenge. The demo event is **Tech Forward 2027 — Bratislava**: 12 May 2027, around 220 attendees, 30 of them international guests, with parallel breakout sessions across two buildings (all demo people, companies and brands are fictional).
 
 ## Quick start
 
@@ -34,13 +34,17 @@ The server is Node.js 24 + Express (`server/`), PostgreSQL 16 (`db` service), an
 
 ### Demo data
 
-A fresh database seeds itself from `public/event.js` on first start (plus the 3D demo map, a demo replay and a saved trip plan for the demo attendee). To refresh the whole demo layer on an existing database — re-import `event.js` into `tech-forward` and re-seed the demo cast, tickets, agenda, Q&A, meetups, ratings, photos, staff duties, pages and the trip (users are never deleted):
+A fresh database seeds itself from `public/event.js` on first start (plus the 3D demo map, a demo replay and a saved trip plan for the demo attendee). To refresh the whole demo layer on an existing database — re-import `event.js` into `tech-forward` and re-seed the demo cast, tickets, check-ins, workshop signups (one full workshop with a waitlist), Q&A, quiz + poll, chat, meetups, ratings, survey answers, photos, speaker materials, staff duties, announcements/notifications, pages and the trip (users are never deleted):
 
 ```bash
-docker compose exec app npm run seed:demo   # or: set SEED_DEMO=1 in .env (runs on every dev start)
+docker compose exec app npm run demo:reset   # = npm run seed:demo, or set SEED_DEMO=1 in .env
 ```
 
-Dev only — needs `AUTH_DEV_LOGIN=1`; production ignores both paths.
+Dev only — needs `AUTH_DEV_LOGIN=1`; production ignores both paths. The demo event itself lives in `public/event.js`: 2 buildings / several floors, 9 rooms, 4 tracks, 12 speakers, ~20 sessions from 08:30 registration to 20:00 networking.
+
+### Demo scenario (10-minute presenter script)
+
+`docs/DEMO.md` is a step-by-step script that shows every Evvy feature in ~10 minutes across 7 acts — discover & register, arrive (ticket, check-in, map/3D route), live session (Q&A, quiz/poll on the big screen, captions, chat), organizer (builder + AI edit + lifecycle + stats), staff ops, after the event (feedback, recap, replay, privacy), and the AI concierge + trip planner — with exact URLs, demo logins and what to say. `scripts/demo-walkthrough.mjs` automates the main beats (390px, screenshots in `docs/screenshots/demo-*.png`).
 
 ### Sign in
 
@@ -49,16 +53,16 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 
 ### Demo logins (dev only, seeded demo data)
 
-`docker compose exec app npm run seed:demo` (or a fresh empty database, or `SEED_DEMO=1`) seeds one account per role plus demo content — tickets, a clashing personal agenda, Q&A, meetups, ratings, photos, an active quiz, a staff issue, an FAQ + sponsors page and a demo replay:
+`docker compose exec app npm run demo:reset` (or a fresh empty database, or `SEED_DEMO=1`) seeds the demo cast below plus the full demo content — tickets, partial check-ins, a clashing personal agenda, a full workshop with waitlist, Q&A (pending/approved/answered), an active quiz and poll with answers, chat (general/session/staff), meetups, ratings, survey answers, photos, speaker materials, staff duties, an open issue, targeted announcements, an FAQ + sponsors + venue page and a demo replay:
 
 | Role | Email (magic link / dev login) | What it opens |
 |---|---|---|
 | Admin | `admin@example.com` | organizer dashboard, events-admin, stats, platform console |
-| Staff | `staff@example.com` | registration desk, scanner, staff portal, moderation |
-| Speaker | `speaker@example.com` | speaker page (linked to the keynote slot), materials, Q&A |
+| Staff | `staff@example.com`, `staff2@example.com` | registration desk, scanner, staff portal, moderation |
+| Speaker | `speaker@example.com` (keynote, s1), `speaker2@example.com` (s2), `speaker3@example.com` (s3) | speaker page, materials, Q&A |
 | Attendee | `attendee@example.com` | the attendee app with agenda, ticket, chat, recap |
 
-Roles are seeded deterministically by the demo refresh; passwords don't exist — sign in via the magic link or the dev-login button. `hub.html` hides what the signed-in role cannot open.
+Plus 14 further demo attendees (deterministic emails like `lena@example.com`, `marek@example.com`, …) that fill workshops, waitlists, meetups and ratings. Roles are seeded deterministically by the demo refresh; passwords don't exist — sign in via the magic link or the dev-login button. `hub.html` hides what the signed-in role cannot open.
 
 ### URL parameters
 | Parameter | Effect |

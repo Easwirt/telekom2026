@@ -229,12 +229,14 @@ test('me/speaker: profile + assigned sessions with room and route link; own reco
       assert.equal(res.status, 200);
       const data = await res.json();
       assert.equal(data.speaker.id, 's1');
-      assert.equal(data.speaker.name, '[KEYNOTE SPEAKER]');
-      assert.equal(data.sessions.length, 1, 's1 speaks only in the main session');
+      assert.equal(data.speaker.name, 'Sofia Marchetti');
+      // s1 speaks in the keynote (main) and the closing session (task 32 demo
+      // event) — a linked speaker still only ever sees their own sessions.
+      assert.deepEqual(data.sessions.map((s) => s.id), ['main', 'closing']);
       const session = data.sessions[0];
       assert.equal(session.id, 'main');
       assert.equal(session.room.id, 'aurel');
-      assert.equal(session.room.name, 'BCT1 Aurel');
+      assert.equal(session.room.name, 'Aurel Main Hall');
       assert.equal(session.room.floor, 'Ground');
       assert.equal(session.route_url, '/map.html?e=tech-forward&to=aurel');
 
@@ -480,8 +482,8 @@ test('public materials list: filters and the after_session gate with the dev clo
         Object.keys(before[0]).sort(),
         ['created_at', 'id', 'kind', 'session_id', 'session_title', 'speaker_id', 'speaker_name', 'title', 'url', 'visible_from']
       );
-      assert.equal(before[0].session_title, 'Breakout room session 1');
-      assert.equal(before[0].speaker_name, '[SPEAKER B1]');
+      assert.equal(before[0].session_title, "Hands-on: AI agents that don't break");
+      assert.equal(before[0].speaker_name, 'Jonas Weber');
     });
   } finally {
     await wipe();

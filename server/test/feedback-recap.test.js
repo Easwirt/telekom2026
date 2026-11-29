@@ -231,7 +231,7 @@ test('summary: attendee 403, admin sees all, speaker only own sessions, comments
       assert.equal(allBody.count, 3);
       assert.equal(allBody.sessions.length, 2);
       const b1 = allBody.sessions.find((s) => s.session_id === 'b1');
-      assert.equal(b1.session_title, 'Breakout room session 1');
+      assert.equal(b1.session_title, "Hands-on: AI agents that don't break");
       assert.equal(b1.count, 2);
 
       // unknown session
@@ -490,7 +490,7 @@ test('recordings: admin-only, https-only urls, list is replaced wholesale', asyn
       assert.equal(put.status, 200);
       const saved = (await put.json()).recordings;
       assert.equal(saved.length, 2);
-      assert.equal(saved.find((r) => r.session_id === 'b1').session_title, 'Breakout room session 1');
+      assert.equal(saved.find((r) => r.session_id === 'b1').session_title, "Hands-on: AI agents that don't break");
 
       // replacement semantics
       await call(base, '/api/events/tech-forward/recordings', {
@@ -580,7 +580,7 @@ test('recap: attended (check-in) + bookmarked sessions, own ratings, materials, 
 
       // public recap: event summary + stats, but nothing private
       const pub = await (await call(base, '/api/events/tech-forward/recap/public')).json();
-      assert.equal(pub.event.name, 'TECH FORWARD');
+      assert.equal(pub.event.name, 'Tech Forward 2027 — Bratislava');
       assert.equal(pub.event.slug, 'tech-forward');
       assert.equal(pub.stats.sessions > 0, true);
       assert.equal(pub.materials.length, 1, 'public materials list matches the visible gate');

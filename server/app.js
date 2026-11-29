@@ -20,6 +20,8 @@ import { createNotificationsRouter, createMePrefsRouter } from './routes/notific
 import { createLifecycleRouter } from './routes/lifecycle.js';
 import { createPagesAdminRouter } from './routes/pages-admin.js';
 import { createQrRouter, createAdminQrRouter } from './routes/qr.js';
+import { createMeetupsRouter } from './routes/meetups.js';
+import { createCaptionsRouter } from './routes/captions.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -60,6 +62,8 @@ export function createApp({ pool, mailer } = {}) {
   // Task 16 re-implements /:slug/announcements with audience targeting and
   // owns the notification center — it must win over live.js by mount order.
   app.use('/api/events', createNotificationsRouter(db));
+  app.use('/api/events', createMeetupsRouter(db));
+  app.use('/api/events', createCaptionsRouter(db));
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createPagesAdminRouter(db)); // task 19 (mounted first: its admin/staff use() must not be shadowed by the admin-only routers below)
   app.use('/api/admin/events', createAdminEventsRouter(db));

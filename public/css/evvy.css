@@ -499,3 +499,13 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}
 .lctable th,.lctable td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .lctable th{color:var(--muted);font-weight:600}
 .rule{border:none;border-top:1px solid var(--line);margin:16px 0}
+
+/* ---------- 6c. Networking + live captions (task 23) ---------- */
+/* large-text caption viewer (black stage like .captions, scrollable) */
+.capview{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;font-size:22px;line-height:1.4}
+.capview .capline{display:flex;flex-direction:column;gap:2px}
+.capview .capline p{margin:0}
+.capview .capline time{font-size:11px;color:#BDBDC9;font-variant-numeric:tabular-nums}
+.capview .capline .tag{align-self:flex-start}
+.capview .capwait{color:#BDBDC9;margin:0}
+.members-box{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}

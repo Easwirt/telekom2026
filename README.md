@@ -46,7 +46,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **What's on now:** the current session with a progress bar and time left, the next sessions, and announcements.
 - **How full each room is:** live occupancy, with a suggestion to switch to a quieter parallel session when a room is filling up.
 - **Reminders:** for example "your breakout starts in 10 min, ~3 min walk", with a button to show the route.
-- **Indoor map:** an animated route and step-by-step directions between buildings.
+- **Indoor map:** floors with floor plans, points of interest (toilets, food, exits), a real routed path with step-by-step directions — including a step-free option — and a per-room page as the target of room QR codes.
 - **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join.
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them.
@@ -97,6 +97,7 @@ These parts are simulated and would be replaced in production:
 - Captions are scripted lines. In production they would come from speech-to-text plus translation.
 - The assistant matches keywords. In production it would call a language model.
 - Slides and photos are placeholders.
+- The map's "You are here" is the room whose QR code or link was opened — there is no real indoor positioning (no GPS/beacons).
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 
 ## Comparison with existing tools

@@ -1,0 +1,20 @@
+{
+  "template": {
+    "id": "blank",
+    "name": "Blank",
+    "description": "Start from an empty event — only the basics, you add everything."
+  },
+  "event": {
+    "name": "[ADD EVENT NAME]",
+    "date": "",
+    "attendees": 50,
+    "accent": "#E20074",
+    "languages": ["en"]
+  },
+  "rooms": [],
+  "speakers": [],
+  "sessions": [],
+  "registration": { "requireName": false, "requireEmail": false, "inviteOnlyCodes": [] },
+  "announcements": [],
+  "people": []
+}

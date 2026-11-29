@@ -1,0 +1,55 @@
+{
+  "template": {
+    "id": "conference",
+    "name": "Conference (multi-track)",
+    "description": "Full-day, multi-track conference: keynotes, parallel breakouts and closing."
+  },
+  "event": {
+    "name": "[ADD EVENT NAME]",
+    "tagline": "[ADD TAGLINE]",
+    "date": "",
+    "dateLabel": "[ADD DATE LABEL]",
+    "venue": { "name": "[VENUE NAME]", "address": "[VENUE ADDRESS]" },
+    "attendees": 200,
+    "accent": "#E20074",
+    "wifi": { "ssid": "[NETWORK]", "password": "[PASSWORD]" },
+    "helpdesk": "[HELPDESK PHONE]",
+    "languages": ["en"]
+  },
+  "rooms": [
+    { "id": "main", "name": "[MAIN STAGE]", "building": "[BUILDING]", "floor": "Ground", "capacity": 220, "x": 6, "y": 10, "w": 44, "h": 34 },
+    { "id": "track-a", "name": "[TRACK A ROOM]", "building": "[BUILDING]", "floor": "Ground", "capacity": 120, "x": 56, "y": 10, "w": 38, "h": 22 },
+    { "id": "track-b", "name": "[TRACK B ROOM]", "building": "[BUILDING]", "floor": "Ground", "capacity": 80, "x": 56, "y": 36, "w": 20, "h": 14 }
+  ],
+  "entrance": { "x": 50, "y": 52, "label": "[MAIN ENTRANCE / INFO POINT]" },
+  "tracks": [
+    { "id": "keynotes", "name": "[KEYNOTE TRACK NAME]", "color": "#e20074" },
+    { "id": "tech", "name": "[TECH TRACK NAME]", "color": "#0aa1dd" },
+    { "id": "business", "name": "[BUSINESS TRACK NAME]", "color": "#7a5af8" }
+  ],
+  "speakers": [
+    { "id": "keynote", "name": "[KEYNOTE SPEAKER]", "role": "[ROLE, COMPANY]", "bio": "[ADD DESCRIPTION]", "lang": "en" },
+    { "id": "sp-a1", "name": "[SPEAKER A1]", "role": "[ROLE]", "bio": "[ADD DESCRIPTION]", "lang": "en" },
+    { "id": "sp-b1", "name": "[SPEAKER B1]", "role": "[ROLE]", "bio": "[ADD DESCRIPTION]", "lang": "en" }
+  ],
+  "sessions": [
+    { "id": "opening", "title": "Opening keynote", "start": "09:00", "end": "10:00", "room": "main", "speakers": ["keynote"], "tags": ["keynote"], "track": "keynotes",
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "a1", "title": "Track A session 1", "start": "10:15", "end": "11:00", "room": "track-a", "speakers": ["sp-a1"], "tags": ["[TAG]"], "track": "tech",
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "b1", "title": "Track B session 1", "start": "10:15", "end": "11:00", "room": "track-b", "speakers": ["sp-b1"], "tags": ["[TAG]"], "track": "business",
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "lunch", "title": "Lunch break", "start": "11:00", "end": "12:30", "room": "main", "speakers": [], "tags": ["food"],
+      "desc": "Lunch for all attendees." },
+    { "id": "closing", "title": "Closing panel", "start": "16:30", "end": "17:30", "room": "main", "speakers": [], "tags": ["panel"], "track": "keynotes",
+      "desc": "[ADD DESCRIPTION]" }
+  ],
+  "registration": { "requireName": true, "requireEmail": true, "inviteOnlyCodes": [] },
+  "announcements": [
+    { "at": "08:00", "text": "[ADD WELCOME ANNOUNCEMENT]" },
+    { "at": "10:45", "text": "[ADD BREAKOUT ANNOUNCEMENT]" }
+  ],
+  "people": [
+    { "name": "[ATTENDEE NAME]", "from": "[COUNTRY]", "role": "[ROLE]", "tags": ["[TAG]"], "langs": ["en"] }
+  ]
+}

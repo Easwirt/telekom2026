@@ -1,0 +1,44 @@
+{
+  "template": {
+    "id": "meetup",
+    "name": "Meetup (evening)",
+    "description": "Casual evening meetup in one room: welcome, one or two talks, networking."
+  },
+  "event": {
+    "name": "[ADD EVENT NAME]",
+    "tagline": "[ADD TAGLINE]",
+    "date": "",
+    "dateLabel": "[ADD DATE LABEL]",
+    "venue": { "name": "[VENUE NAME]", "address": "[VENUE ADDRESS]" },
+    "attendees": 60,
+    "accent": "#E20074",
+    "wifi": { "ssid": "[NETWORK]", "password": "[PASSWORD]" },
+    "helpdesk": "[HELPDESK PHONE]",
+    "languages": ["en"]
+  },
+  "rooms": [
+    { "id": "mainroom", "name": "[MEETUP ROOM]", "building": "[BUILDING]", "floor": "Ground", "capacity": 80, "x": 20, "y": 20, "w": 60, "h": 50 }
+  ],
+  "entrance": { "x": 50, "y": 75, "label": "[MAIN ENTRANCE / INFO POINT]" },
+  "speakers": [
+    { "id": "sp1", "name": "[SPEAKER 1]", "role": "[ROLE, COMPANY]", "bio": "[ADD DESCRIPTION]", "lang": "en" },
+    { "id": "sp2", "name": "[SPEAKER 2]", "role": "[ROLE, COMPANY]", "bio": "[ADD DESCRIPTION]", "lang": "en" }
+  ],
+  "sessions": [
+    { "id": "welcome", "title": "Welcome & doors open", "start": "17:30", "end": "18:00", "room": "mainroom", "speakers": [], "tags": ["networking"],
+      "desc": "Doors open, name badges, first coffee." },
+    { "id": "talk1", "title": "Talk 1", "start": "18:00", "end": "18:45", "room": "mainroom", "speakers": ["sp1"], "tags": ["[TAG]"],
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "talk2", "title": "Talk 2", "start": "19:00", "end": "19:45", "room": "mainroom", "speakers": ["sp2"], "tags": ["[TAG]"],
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "networking", "title": "Networking & snacks", "start": "19:45", "end": "21:00", "room": "mainroom", "speakers": [], "tags": ["networking", "food"],
+      "desc": "Time to meet the community." }
+  ],
+  "registration": { "requireName": false, "requireEmail": true, "inviteOnlyCodes": [] },
+  "announcements": [
+    { "at": "17:00", "text": "[ADD WELCOME ANNOUNCEMENT]" }
+  ],
+  "people": [
+    { "name": "[ATTENDEE NAME]", "from": "[COUNTRY]", "role": "[ROLE]", "tags": ["[TAG]"], "langs": ["en"] }
+  ]
+}

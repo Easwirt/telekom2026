@@ -1,0 +1,47 @@
+{
+  "template": {
+    "id": "hackathon",
+    "name": "Hackathon",
+    "description": "Kickoff, team hacking blocks, demo session and awards ceremony."
+  },
+  "event": {
+    "name": "[ADD EVENT NAME]",
+    "tagline": "[ADD TAGLINE]",
+    "date": "",
+    "dateLabel": "[ADD DATE LABEL]",
+    "venue": { "name": "[VENUE NAME]", "address": "[VENUE ADDRESS]" },
+    "attendees": 120,
+    "accent": "#E20074",
+    "wifi": { "ssid": "[NETWORK]", "password": "[PASSWORD]" },
+    "helpdesk": "[HELPDESK PHONE]",
+    "languages": ["en"]
+  },
+  "rooms": [
+    { "id": "stage", "name": "[MAIN STAGE]", "building": "[BUILDING]", "floor": "Ground", "capacity": 150, "x": 10, "y": 12, "w": 50, "h": 30 },
+    { "id": "hackspace", "name": "[HACKING SPACE]", "building": "[BUILDING]", "floor": "Ground", "capacity": 120, "x": 10, "y": 50, "w": 60, "h": 34 }
+  ],
+  "entrance": { "x": 50, "y": 45, "label": "[MAIN ENTRANCE / INFO POINT]" },
+  "speakers": [
+    { "id": "host", "name": "[HOST / JURY LEAD]", "role": "[ROLE, COMPANY]", "bio": "[ADD DESCRIPTION]", "lang": "en" }
+  ],
+  "sessions": [
+    { "id": "kickoff", "title": "Kickoff & rules", "start": "09:00", "end": "10:00", "room": "stage", "speakers": ["host"], "tags": ["kickoff"],
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "teaming", "title": "Team building", "start": "10:00", "end": "11:00", "room": "hackspace", "speakers": [], "tags": ["teams"],
+      "desc": "Find your team and claim a table." },
+    { "id": "hacking", "title": "Hacking block", "start": "11:00", "end": "17:00", "room": "hackspace", "speakers": [], "tags": ["hacking"],
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "demos", "title": "Demos", "start": "17:00", "end": "18:30", "room": "stage", "speakers": [], "tags": ["demos"],
+      "desc": "[ADD DESCRIPTION]" },
+    { "id": "awards", "title": "Awards ceremony", "start": "18:30", "end": "19:00", "room": "stage", "speakers": ["host"], "tags": ["awards"],
+      "desc": "[ADD DESCRIPTION]" }
+  ],
+  "registration": { "requireName": true, "requireEmail": true, "inviteOnlyCodes": [] },
+  "announcements": [
+    { "at": "08:30", "text": "[ADD WELCOME ANNOUNCEMENT]" },
+    { "at": "16:30", "text": "[ADD DEMO REMINDER]" }
+  ],
+  "people": [
+    { "name": "[ATTENDEE NAME]", "from": "[COUNTRY]", "role": "[ROLE]", "tags": ["[TAG]"], "langs": ["en"] }
+  ]
+}

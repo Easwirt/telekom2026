@@ -8,12 +8,17 @@ import { api } from './api.js';
 import { getSession, devLoginAvailable, devLogin, isEmail } from './auth.js';
 import { setLang, storedLang, translator, t as sharedT } from './i18n.js';
 import { ORG_I18N } from './i18n/organizer.js';
+import { EDITOR_I18N } from './i18n/editor.js'; // task 31
 import { applyAccent } from './accent.js';
 import { liveSync } from './live-sync.js';
 
 const LANGS = ['en', 'sk', 'de'];
+// Task 31 strings merged over the task-13 organizer dictionary.
+const ORG_DICT = Object.fromEntries(
+  ['en', 'sk', 'de'].map((lang) => [lang, { ...ORG_I18N[lang], ...EDITOR_I18N[lang] }])
+);
 const state = {
-  t: translator(ORG_I18N, storedLang()),
+  t: translator(ORG_DICT, storedLang()),
   me: null,
   events: [],
   slug: null,
@@ -22,7 +27,13 @@ const state = {
   rooms: [],
   speakers: [],
   tracks: [],
+  announcements: [],
+  people: [],
   profile: {}, // event sub-object from the public config (venue, accent, …)
+  registration: {},
+  entrance: {},
+  aiDraft: null, // { summary, ops } — proposal only, never persisted until applied
+  aiReport: null, // { failed } — outcome of the last "Apply selected"
   row: null, // event row from the admin list (name, date, status)
   sync: null,
   liveOnline: false,
@@ -77,16 +88,20 @@ async function save(path, method, body) {
 async function refresh() {
   const slug = state.slug;
   if (!slug) return;
-  const [sessions, rooms, speakers, tracks, cfg, events] = await Promise.all([
+  const [sessions, rooms, speakers, tracks, cfg, events, announcements, people] = await Promise.all([
     api(`/api/admin/events/${slug}/sessions`),
     api(`/api/admin/events/${slug}/rooms`),
     api(`/api/admin/events/${slug}/speakers`),
     api(`/api/admin/events/${slug}/tracks`),
     api(`/api/events/${slug}/config`),
     api('/api/admin/events'),
+    api(`/api/admin/events/${slug}/announcements`),
+    api(`/api/admin/events/${slug}/people`),
   ]);
-  Object.assign(state, { sessions, rooms, speakers, tracks, events });
+  Object.assign(state, { sessions, rooms, speakers, tracks, events, announcements, people });
   state.profile = cfg?.event ?? {};
+  state.registration = cfg?.registration ?? {};
+  state.entrance = cfg?.entrance ?? {};
   state.row = events.find((e) => e.slug === slug) ?? state.row;
   if (typeof state.profile.accent === 'string' && /^#[0-9a-f]{3,6}$/i.test(state.profile.accent)) {
     applyAccent(state.profile.accent);
@@ -395,14 +410,23 @@ function trackForm(existing) {
   return form;
 }
 
-function settingsForm() {
+function basicsForm() {
   const p = state.profile;
   const form = el('form', { class: 'stack' });
   const langs = Array.isArray(p.languages) && p.languages.length ? p.languages : ['en'];
   form.append(
     field(tr('fEventName'), input({ name: 'name', required: '', maxlength: '200', value: state.row?.name ?? p.name ?? '' })),
     field(tr('fDate'), input({ name: 'date', type: 'date', value: (state.row?.date || p.date || '').slice(0, 10) })),
-    field(tr('fVenue'), input({ name: 'venue', maxlength: '200', value: p.venue ?? '' })),
+    field(tr('fTagline'), input({ name: 'tagline', maxlength: '200', value: p.tagline ?? '' })),
+    field(tr('fDateLabel'), input({ name: 'dateLabel', maxlength: '80', value: p.dateLabel ?? '' })),
+    field(tr('fVenueName'), input({ name: 'venueName', maxlength: '200', value: p.venue?.name ?? '' })),
+    field(tr('fVenueAddress'), input({ name: 'venueAddress', maxlength: '200', value: p.venue?.address ?? '' })),
+    field(tr('fAttendees'), input({ name: 'attendees', type: 'number', min: '0', step: '1', value: p.attendees ?? '' })),
+    formRow(
+      field(tr('fWifiSsid'), input({ name: 'wifiSsid', maxlength: '120', value: p.wifi?.ssid ?? '' })),
+      field(tr('fWifiPassword'), input({ name: 'wifiPassword', maxlength: '120', value: p.wifi?.password ?? '' }))
+    ),
+    field(tr('fHelpdesk'), input({ name: 'helpdesk', maxlength: '200', value: p.helpdesk ?? '' })),
     field(tr('fTimezone'), input({ name: 'timezone', list: 'tz-list', placeholder: 'Europe/Bratislava', value: p.timezone ?? '' })),
     el('datalist', { id: 'tz-list' },
       ['UTC', 'Europe/Bratislava', 'Europe/Vienna', 'Europe/Berlin', 'Europe/Prague', 'Europe/London'].map((tz) => el('option', { value: tz }))),
@@ -421,16 +445,350 @@ function settingsForm() {
     const body = {
       name: String(data.get('name') || '').trim(),
       date: String(data.get('date') || ''),
-      venue: String(data.get('venue') || '').trim(),
+      tagline: String(data.get('tagline') || '').trim(),
+      dateLabel: String(data.get('dateLabel') || '').trim(),
+      venueName: String(data.get('venueName') || '').trim(),
+      venueAddress: String(data.get('venueAddress') || '').trim(),
+      attendees: String(data.get('attendees') || '') === '' ? null : Number(data.get('attendees')),
+      wifiSsid: String(data.get('wifiSsid') || '').trim() || null,
+      wifiPassword: String(data.get('wifiPassword') || '').trim() || null,
+      helpdesk: String(data.get('helpdesk') || '').trim(),
       timezone: String(data.get('timezone') || '').trim(),
       languages: data.getAll('languages'),
       accent: String(data.get('accent') || '').toLowerCase(),
     };
-    const ok = await save(`/api/admin/events/${state.slug}/settings`, 'PUT', body);
+    const ok = await save(`/api/admin/events/${state.slug}/basics`, 'PUT', body);
     if (ok) closeSheet();
   };
   return form;
 }
+
+function entranceForm() {
+  const e = state.entrance ?? {};
+  const form = el('form', { class: 'stack' });
+  form.append(
+    field(tr('fEntranceX'), input({ name: 'x', type: 'number', step: 'any', min: '0', max: '100', value: e.x ?? 50 })),
+    field(tr('fEntranceY'), input({ name: 'y', type: 'number', step: 'any', min: '0', max: '100', value: e.y ?? 50 })),
+    field(tr('fEntranceLabel'), input({ name: 'label', maxlength: '120', value: e.label ?? '' })),
+    submitRow()
+  );
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const data = new FormData(form);
+    const ok = await save(`/api/admin/events/${state.slug}/entrance`, 'PUT', {
+      x: Number(data.get('x')),
+      y: Number(data.get('y')),
+      label: String(data.get('label') || '').trim(),
+    });
+    if (ok) closeSheet();
+  };
+  return form;
+}
+
+// Invite codes as a chip/list editor: chips with a remove button plus an
+// input to add the next one.
+function registrationForm() {
+  const reg = state.registration ?? {};
+  const form = el('form', { class: 'stack' });
+  let codes = Array.isArray(reg.inviteOnlyCodes) ? [...reg.inviteOnlyCodes] : [];
+
+  const chips = el('div', { class: 'row wrap', style: 'gap:6px' });
+  const codeInput = input({ name: 'code', maxlength: '40', placeholder: 'TF-VIP-2027', style: 'flex:1;min-width:160px' });
+  const drawChips = () => {
+    chips.replaceChildren(...codes.map((code, i) => el('span', { class: 'tag row', style: 'gap:6px' },
+      code,
+      el('button', {
+        class: 'chip', type: 'button', 'aria-label': tr('delete'),
+        onclick: () => { codes = codes.filter((_, j) => j !== i); drawChips(); },
+      }, '×'))));
+    if (!codes.length) chips.append(el('span', { class: 'muted small' }, '—'));
+  };
+  drawChips();
+
+  form.append(
+    el('label', { class: 'row', style: 'gap:8px;font-weight:500' },
+      el('input', { type: 'checkbox', name: 'requireName' }), el('span', {}, tr('regRequireName'))),
+    el('label', { class: 'row', style: 'gap:8px;font-weight:500' },
+      el('input', { type: 'checkbox', name: 'requireEmail' }), el('span', {}, tr('regRequireEmail'))),
+    field(tr('regCodes'), chips),
+    el('p', { class: 'muted small', style: 'margin:0' }, tr('regCodesHint')),
+    formRow(codeInput, el('button', {
+      class: 'btn', type: 'button',
+      onclick: () => {
+        const value = codeInput.value.trim();
+        if (value && !codes.includes(value) && codes.length < 20) {
+          codes.push(value);
+          codeInput.value = '';
+          drawChips();
+        }
+      },
+    }, tr('regAddCode'))),
+    submitRow()
+  );
+  form.querySelector('[name="requireName"]').checked = Boolean(reg.requireName);
+  form.querySelector('[name="requireEmail"]').checked = Boolean(reg.requireEmail);
+
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const ok = await save(`/api/admin/events/${state.slug}/registration`, 'PUT', {
+      requireName: form.querySelector('[name="requireName"]').checked,
+      requireEmail: form.querySelector('[name="requireEmail"]').checked,
+      inviteOnlyCodes: codes,
+    });
+    if (ok) toast(tr('saved'));
+  };
+  return form;
+}
+
+function announcementForm(existing) {
+  const form = el('form', { class: 'stack' });
+  form.append(
+    field(tr('fAnnAt'), input({ name: 'at', type: 'time', value: existing?.at ?? '' })),
+    field(tr('fAnnText'), el('textarea', { name: 'text', rows: '3', maxlength: '500', style: 'min-height:84px', required: '' }, existing?.text ?? '')),
+    submitRow()
+  );
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const data = new FormData(form);
+    const body = {
+      at: String(data.get('at') || ''),
+      text: String(data.get('text') || '').trim(),
+    };
+    const ok = existing
+      ? await save(`/api/admin/events/${state.slug}/announcements/${existing.ordinal}`, 'PUT', body)
+      : await save(`/api/admin/events/${state.slug}/announcements`, 'POST', body);
+    if (ok) closeSheet();
+  };
+  return form;
+}
+
+function personForm(existing) {
+  const form = el('form', { class: 'stack' });
+  form.append(
+    field(tr('fPersonName'), input({ name: 'name', required: '', maxlength: '120', value: existing?.name ?? '' })),
+    formRow(
+      field(tr('fPersonFrom'), input({ name: 'from', maxlength: '120', value: existing?.from ?? '' })),
+      field(tr('fPersonRole'), input({ name: 'role', maxlength: '120', value: existing?.role ?? '' }))
+    ),
+    field(tr('fPersonTags'), input({ name: 'tags', value: (existing?.tags ?? []).join(', ') })),
+    field(tr('fPersonLangs'), el('div', { class: 'sugg' },
+      LANGS.map((l) => {
+        const box = input({ type: 'checkbox', name: 'langs', value: l });
+        box.checked = existing?.langs?.includes(l) ?? false;
+        return el('label', { class: 'row', style: 'gap:8px;font-weight:500' }, box, el('span', {}, l.toUpperCase()));
+      }))),
+    submitRow()
+  );
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const data = new FormData(form);
+    const body = {
+      name: String(data.get('name') || '').trim(),
+      from: String(data.get('from') || '').trim() || null,
+      role: String(data.get('role') || '').trim() || null,
+      tags: String(data.get('tags') || '').split(',').map((t) => t.trim()).filter(Boolean),
+      langs: data.getAll('langs'),
+    };
+    const ok = existing
+      ? await save(`/api/admin/events/${state.slug}/people/${existing.ordinal}`, 'PUT', body)
+      : await save(`/api/admin/events/${state.slug}/people`, 'POST', body);
+    if (ok) closeSheet();
+  };
+  return form;
+}
+
+// ---- AI edit assistant (task 31) ---------------------------------------------
+
+// AI field name -> i18n label key (falls back to the raw field name).
+const AI_FIELD_LABELS = {
+  title: 'fTitle', start: 'fStart', end: 'fEnd', room: 'fRoom', track: 'fTrack', speakers: 'fSpeakers',
+  tags: 'fTags', desc: 'fDesc', capacity: 'fCapacity', access: 'fAccess',
+  name: 'fName', building: 'fBuilding', floor: 'fFloor', x: 'fX', y: 'fY', w: 'fW', h: 'fH',
+  role: 'fRole', bio: 'fBio', lang: 'fLang', photo_url: 'fPhoto', color: 'fColor',
+  at: 'fAnnAt', text: 'fAnnText', from: 'fPersonFrom',
+  date: 'fDate', tagline: 'fTagline', dateLabel: 'fDateLabel', venueName: 'fVenueName', venueAddress: 'fVenueAddress',
+  venueLat: 'fVenueLat', venueLon: 'fVenueLon', attendees: 'fAttendees', wifiSsid: 'fWifiSsid', wifiPassword: 'fWifiPassword',
+  helpdesk: 'fHelpdesk', timezone: 'fTimezone', languages: 'fLanguages', accent: 'fAccent',
+  requireName: 'regRequireName', requireEmail: 'regRequireEmail', inviteOnlyCodes: 'regCodes',
+  label: 'fEntranceLabel',
+};
+
+const entityLabel = (entity) => tr(`ent${entity[0].toUpperCase()}${entity.slice(1)}`);
+
+function findEntityRow(entity, op) {
+  if (entity === 'session') return state.sessions.find((s) => s.id === op.id);
+  if (entity === 'room') return state.rooms.find((r) => r.id === op.id);
+  if (entity === 'speaker') return state.speakers.find((s) => s.id === op.id);
+  if (entity === 'track') return state.tracks.find((t) => t.id === op.id);
+  if (entity === 'announcement') return state.announcements.find((a) => a.ordinal === op.ordinal);
+  if (entity === 'person') return state.people.find((p) => p.ordinal === op.ordinal);
+  return null;
+}
+
+function beforeValue(entity, op, field) {
+  if (entity === 'settings') {
+    const p = state.profile ?? {};
+    const row = state.row ?? {};
+    if (field === 'name') return row.name;
+    if (field === 'date') return row.date;
+    if (field === 'venueName') return p.venue?.name;
+    if (field === 'venueAddress') return p.venue?.address;
+    if (field === 'venueLat') return p.venue?.lat;
+    if (field === 'venueLon') return p.venue?.lon;
+    if (field === 'wifiSsid') return p.wifi?.ssid;
+    if (field === 'wifiPassword') return p.wifi?.password;
+    return p[field];
+  }
+  if (entity === 'registration') return (state.registration ?? {})[field];
+  if (entity === 'entrance') return (state.entrance ?? {})[field];
+  return findEntityRow(entity, op)?.[field];
+}
+
+function fmtOpValue(field, value) {
+  if (value === null || value === undefined || value === '') return '—';
+  if (field === 'room') return roomName(value);
+  if (field === 'track') return state.tracks.find((t) => t.id === value)?.name ?? value;
+  if (field === 'speakers') return (Array.isArray(value) ? value : []).map(speakerName).join(', ') || '—';
+  if (Array.isArray(value)) return value.join(', ');
+  if (typeof value === 'boolean') return value ? '✓' : '—';
+  return String(value);
+}
+
+// One readable diff row: "Label: before → after" (or just the value for adds).
+function opFieldRow(entity, op, field, after) {
+  const label = tr(AI_FIELD_LABELS[field] ?? field);
+  if (op.op === 'add') {
+    return el('div', { class: 'small' }, `${label}: `, el('strong', {}, fmtOpValue(field, after)));
+  }
+  const beforeText = fmtOpValue(field, beforeValue(entity, op, field));
+  const afterText = fmtOpValue(field, after);
+  if (beforeText === afterText) {
+    return el('div', { class: 'small' }, `${label}: `,
+      el('span', { class: 'muted' }, beforeText), ' ', el('span', { class: 'muted' }, tr('aiSame')));
+  }
+  return el('div', { class: 'small' },
+    `${label}: `,
+    el('span', { class: 'muted' }, beforeText),
+    ` ${tr('aiTo')} `,
+    el('strong', {}, afterText));
+}
+
+function opCard(op, index) {
+  const verbKey = op.entity === 'settings' || op.entity === 'registration' || op.entity === 'entrance'
+    ? 'aiDiffSettings'
+    : op.op === 'add' ? 'aiDiffAdd' : op.op === 'delete' ? 'aiDiffDelete' : 'aiDiffUpdate';
+  const row = findEntityRow(op.entity, op);
+  const newTitle = op.fields ? (op.fields.title ?? op.fields.name ?? op.fields.text) : null;
+  const who = row ? (row.title ?? row.name ?? `#${op.ordinal ?? op.id}`)
+    : (op.op === 'add' && newTitle ? newTitle
+      : op.id ? `#${op.id}` : op.ordinal !== undefined ? `#${op.ordinal}` : tr('aiNew'));
+
+  const box = input({ type: 'checkbox', 'data-op-index': String(index) });
+  box.checked = true;
+
+  const head = el('label', { class: 'row', style: 'gap:8px;font-weight:600;align-items:flex-start' },
+    box,
+    el('span', {}, `${tr(verbKey)} — ${entityLabel(op.entity)} ${who}`));
+
+  const bodyEl = el('div', { class: 'stack', style: 'gap:2px;padding-left:30px' });
+  if (op.op === 'delete') {
+    bodyEl.append(el('span', { class: 'muted small' }, tr('aiRemoved')));
+  } else {
+    for (const [field, after] of Object.entries(op.fields ?? {})) {
+      bodyEl.append(opFieldRow(op.entity, op, field, after));
+    }
+  }
+  return el('div', { class: 'item' }, head, bodyEl);
+}
+
+function aiTab() {
+  const wrap = el('div', { class: 'stack' });
+  wrap.append(el('p', { class: 'muted small', style: 'margin:0' }, tr('aiTabHint')));
+
+  const instruction = el('textarea', {
+    rows: '3', maxlength: '2000', style: 'min-height:96px',
+    placeholder: tr('aiPlaceholder'), 'aria-label': tr('aiAsk'),
+  });
+  const askBtn = el('button', { class: 'btn primary', type: 'button' }, tr('aiAsk'));
+  askBtn.onclick = async () => {
+    const text = instruction.value.trim();
+    if (!text) { toast(tr('aiInstructionRequired')); return; }
+    askBtn.disabled = true;
+    askBtn.textContent = tr('aiThinking');
+    try {
+      const data = await api('/api/admin/ai/edit', { method: 'POST', body: { eventSlug: state.slug, instruction: text } });
+      state.aiDraft = { summary: data.summary ?? '', ops: data.ops ?? [] };
+      state.aiReport = null;
+      renderTabs(document.getElementById('org-tabs'));
+    } catch (err) {
+      if (err?.status === 503) toast(tr('aiNotConfigured'));
+      else if (err?.status === 429) toast(tr('aiLimit'));
+      else toast(tr('aiError'));
+    } finally {
+      askBtn.disabled = false;
+      askBtn.textContent = tr('aiAsk');
+    }
+  };
+  wrap.append(el('div', { class: 'stack' }, instruction, askBtn));
+
+  const draft = state.aiDraft;
+  const report = state.aiReport;
+  if (!draft && report) {
+    const box = el('div', { class: 'card flat' });
+    box.append(el('strong', {}, report.failed?.length ? tr('aiSomeFailed') : tr('aiApplied')));
+    if (report.failed?.length) {
+      box.append(el('ul', { style: 'margin:6px 0 0;padding-left:20px' },
+        report.failed.map((f) => el('li', { class: 'small' },
+          `${entityLabel(f.op?.entity ?? '')}: ${f.error}`))));
+    }
+    const dismiss = el('button', { class: 'btn', type: 'button', style: 'margin-top:8px' }, tr('cancel'));
+    dismiss.onclick = () => { state.aiReport = null; renderTabs(document.getElementById('org-tabs')); };
+    box.append(dismiss);
+    wrap.append(box);
+    return wrap;
+  }
+  if (!draft) return wrap;
+
+  wrap.append(el('h3', { style: 'margin:0' }, tr('aiProposed')));
+  if (draft.summary) {
+    wrap.append(el('p', { class: 'muted small', style: 'margin:0' }, `${tr('aiSummary')}: ${draft.summary}`));
+  }
+  if (!draft.ops.length) {
+    wrap.append(el('p', { class: 'empty' }, tr('aiNoOps')));
+    return wrap;
+  }
+
+  const list = el('div', { class: 'stack' }, ...draft.ops.map((op, i) => opCard(op, i)));
+  wrap.append(list);
+
+  const applyBtn = el('button', { class: 'btn primary', type: 'button' }, tr('aiApplySelected'));
+  applyBtn.onclick = async () => {
+    const selectedOps = [...list.querySelectorAll('input[data-op-index]')]
+      .filter((b) => b.checked)
+      .map((b) => draft.ops[Number(b.dataset.opIndex)]);
+    if (!selectedOps.length) return;
+    applyBtn.disabled = true;
+    try {
+      const data = await api('/api/admin/ai/edit/apply', {
+        method: 'POST',
+        body: { eventSlug: state.slug, ops: selectedOps },
+      });
+      state.aiReport = { failed: data.failed ?? [] };
+      state.aiDraft = null;
+      await refresh();
+      renderTabs(document.getElementById('org-tabs'));
+      toast(tr('aiApplied'));
+    } catch (err) {
+      if (err?.status === 429) toast(tr('aiLimit'));
+      else toast(tr('errGeneric'));
+      applyBtn.disabled = false;
+    }
+  };
+  wrap.append(applyBtn);
+  return wrap;
+}
+
+
 
 // ---- rendering --------------------------------------------------------------
 
@@ -523,12 +881,13 @@ function simpleListTab(kind, rows, renderItem, addLabel, formBuilder) {
     return wrap;
   }
   for (const row of rows) {
+    const rowId = row.id ?? row.ordinal; // people rows key by ordinal, not id
     wrap.append(el('div', { class: 'item' },
       el('div', { class: 'row between wrap' },
         renderItem(row),
         el('span', { class: 'row', style: 'gap:8px' },
-          el('button', { class: 'btn', type: 'button', onclick: () => openSheet(`${tr('edit')} — ${row.name || row.id}`, formBuilder(row)) }, tr('edit')),
-          deleteButton(kind, row.id)
+          el('button', { class: 'btn', type: 'button', onclick: () => openSheet(`${tr('edit')} — ${row.name || rowId}`, formBuilder(row)) }, tr('edit')),
+          deleteButton(kind, rowId)
         )
       )
     ));
@@ -557,23 +916,86 @@ function tracksTab() {
   ), tr('addTrack'), trackForm);
 }
 
-function settingsTab() {
+function basicsTab() {
   const wrap = el('div', { class: 'stack' });
-  wrap.append(el('button', { class: 'btn primary', type: 'button', onclick: () => openSheet(tr('tabSettings'), settingsForm()) }, tr('edit')));
+  wrap.append(el('div', { class: 'row between wrap' },
+    el('span', {}),
+    el('button', { class: 'btn primary', type: 'button', onclick: () => openSheet(tr('tabBasics'), basicsForm()) }, tr('edit'))
+  ));
+  const p = state.profile;
   for (const [label, value] of [
     [tr('fEventName'), state.row?.name],
     [tr('fDate'), state.row?.date],
-    [tr('fVenue'), state.profile.venue],
-    [tr('fTimezone'), state.profile.timezone],
-    [tr('fLanguages'), (state.profile.languages ?? []).join(', ')],
-    [tr('fAccent'), state.profile.accent],
+    [tr('fTagline'), p.tagline],
+    [tr('fDateLabel'), p.dateLabel],
+    [tr('fVenueName'), p.venue?.name],
+    [tr('fVenueAddress'), p.venue?.address],
+    [tr('fAttendees'), p.attendees],
+    [tr('fWifiSsid'), p.wifi?.ssid],
+    [tr('fWifiPassword'), p.wifi?.password],
+    [tr('fHelpdesk'), p.helpdesk],
+    [tr('fTimezone'), p.timezone],
+    [tr('fLanguages'), (p.languages ?? []).join(', ')],
+    [tr('fAccent'), p.accent],
   ]) {
     wrap.append(el('div', { class: 'row between', style: 'border-bottom:1px solid var(--line);padding:10px 2px' },
       el('span', { class: 'muted' }, label),
-      el('strong', {}, value ? String(value) : '—')
+      el('strong', {}, value === null || value === undefined || value === '' ? '—' : String(value))
+    ));
+  }
+
+  // Main entrance (config.entrance) gets its own small card.
+  const e = state.entrance ?? {};
+  wrap.append(el('div', { class: 'card flat', style: 'margin-top:10px' },
+    el('div', { class: 'row between wrap' },
+      el('strong', {}, tr('entranceTitle')),
+      el('button', { class: 'btn', type: 'button', onclick: () => openSheet(tr('entranceTitle'), entranceForm()) }, tr('edit'))
+    ),
+    el('div', { class: 'muted small', style: 'margin-top:6px' },
+      `${tr('fEntranceX')}: ${e.x ?? '—'} · ${tr('fEntranceY')}: ${e.y ?? '—'} · ${e.label ?? ''}`)
+  ));
+  return wrap;
+}
+
+function registrationTab() {
+  const wrap = el('div', { class: 'stack' });
+  const card = el('div', { class: 'card flat' });
+  card.append(registrationForm());
+  wrap.append(card);
+  return wrap;
+}
+
+function announcementsTab() {
+  const wrap = el('div', { class: 'stack' });
+  wrap.append(el('div', { class: 'row between wrap' },
+    el('span', {}),
+    el('button', { class: 'btn primary', type: 'button', onclick: () => openSheet(tr('annAdd'), announcementForm(null)) }, tr('annAdd'))
+  ));
+  if (!state.announcements.length) {
+    wrap.append(el('p', { class: 'empty' }, tr('annNone')));
+    return wrap;
+  }
+  for (const a of state.announcements) {
+    wrap.append(el('div', { class: 'item' },
+      el('div', { class: 'row between wrap' },
+        el('div', { class: 'stack', style: 'gap:2px' },
+          el('strong', {}, a.at || '—'),
+          el('span', {}, a.text)),
+        el('span', { class: 'row', style: 'gap:8px' },
+          el('button', { class: 'btn', type: 'button', onclick: () => openSheet(tr('edit'), announcementForm(a)) }, tr('edit')),
+          deleteButton('announcements', a.ordinal)
+        )
+      )
     ));
   }
   return wrap;
+}
+
+function peopleTab() {
+  return simpleListTab('people', state.people, (p) => el('div', { class: 'stack', style: 'gap:2px' },
+    el('strong', {}, p.name || '—'),
+    el('span', { class: 'muted' }, [p.role, p.from, (p.tags ?? []).join(', ')].filter(Boolean).join(' · ') || '—')
+  ), tr('peopleAdd'), personForm);
 }
 
 const TABS = [
@@ -581,7 +1003,11 @@ const TABS = [
   ['rooms', roomsTab],
   ['speakers', speakersTab],
   ['tracks', tracksTab],
-  ['settings', settingsTab],
+  ['basics', basicsTab],
+  ['registration', registrationTab],
+  ['announcements', announcementsTab],
+  ['people', peopleTab],
+  ['ai', aiTab],
 ];
 
 function renderAll() {

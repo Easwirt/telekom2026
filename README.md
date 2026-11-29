@@ -58,6 +58,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - Announcements sent to all attendees.
 - A **config editor**: change the JSON in the browser and the app updates straight away, then export the result as `event.js`.
 - An **event lifecycle screen** (`events-admin.html`): duplicate an event into an editable draft, import data (JSON config, sessions/speakers CSV with a dry-run check, or a Google Sheet link), upload branding (logo, hero, accent colour), build simple info pages (FAQ and sponsors templates), hand out printable QR-code sheets (one QR for the event, one per room), export all event data as one re-importable JSON file, and preview a draft as an attendee (with a visible PREVIEW ribbon). Draft events are hidden from attendees until published.
+- A **registration desk** (`staff.html`): live attendee search with status badges and check-in, walk-in registration with instant ticket codes, per-session signup counts with capacity bars and waitlists, the attendee list and a CSV export.
 
 ## Reusing it for another event
 
@@ -104,6 +105,8 @@ These parts are simulated and would be replaced in production:
 - The assistant matches keywords. In production it would call a language model.
 - Slides and photos are placeholders.
 - The map's "You are here" is the room whose QR code or link was opened — there is no real indoor positioning (no GPS/beacons).
+- Invite-only sessions use a shared invite code from the event config (`registration.inviteOnlyCodes[]`). There are no per-person invitations — in production each guest would get a personal code.
+- Registration requirements (`requireName`, `requireEmail`) are read from the event config and enforced at signup; walk-in registrations don't send emails beyond the existing ticket mailer.
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 - Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.
 - Google-Sheets import works only for sheets shared as "anyone with the link" — the server rewrites the link to Google's CSV export URL. No OAuth, no private sheets.

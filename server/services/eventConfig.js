@@ -205,6 +205,11 @@ export async function getEventConfig(pool, slugOrId) {
     pool.query('select * from tracks where event_id = $1 order by ordinal', [eventRow.id]),
   ]);
   const raw = eventRow.config ?? {};
+  // Session extras that live only in the config jsonb (task 18): per-session
+  // signup access/capacity. The sessions table keeps schedule data only.
+  const rawSessions = new Map(
+    (Array.isArray(raw.sessions) ? raw.sessions : []).map((s) => [String(s?.id), s ?? {}])
+  );
 
   // Task 13 contract: track/capacity/access/photo_url/links are OPTIONAL when
   // read — defaults (no track, open access, empty links) and an empty tracks
@@ -224,10 +229,16 @@ export async function getEventConfig(pool, slugOrId) {
     sessions: sessions.rows.map((s) =>
       compact({
         id: s.id, title: s.title, start: s.start, end: s.end, room: s.room, speakers: s.speakers, tags: s.tags, desc: s.desc,
-        track: s.track, capacity: s.capacity,
-        ...(s.access && s.access !== 'open' ? { access: s.access } : {}),
+        track: s.track,
+        // Task 13 columns win; task 18 config-only extras are the fallback.
+        capacity: s.capacity ?? rawSessions.get(String(s.id))?.capacity,
+        ...((s.access && s.access !== 'open') ? { access: s.access }
+          : rawSessions.get(String(s.id))?.access ? { access: rawSessions.get(String(s.id)).access } : {}),
       })
     ),
+    // Signup requirements (task 18) are config-only: stored in events.config
+    // jsonb on import and replayed here, so export round-trips event.js.
+    registration: raw.registration,
     announcements: announcements.rows.map((a) => compact({ at: a.at, text: a.text })),
     people: people.rows.map((p) =>
       compact({ name: p.name, from: p.from, role: p.role, tags: p.tags, langs: p.langs })

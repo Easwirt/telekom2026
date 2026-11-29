@@ -56,6 +56,7 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - A live view of how many people are interested in each session.
 - Announcements sent to all attendees.
 - A **config editor**: change the JSON in the browser and the app updates straight away, then export the result as `event.js`.
+- An **event lifecycle screen** (`events-admin.html`): duplicate an event into an editable draft, import data (JSON config, sessions/speakers CSV with a dry-run check, or a Google Sheet link), upload branding (logo, hero, accent colour), build simple info pages (FAQ and sponsors templates), hand out printable QR-code sheets (one QR for the event, one per room), export all event data as one re-importable JSON file, and preview a draft as an attendee (with a visible PREVIEW ribbon). Draft events are hidden from attendees until published.
 
 ## Reusing it for another event
 
@@ -84,6 +85,8 @@ public/               – the whole frontend, served statically by Express
   index.html          – app shell (loads js/main.js)
   hub.html            – launcher page linking every feature PoC
   admin.html          – admin event editor (list, create, JSON config, publish)
+  events-admin.html   – organizer event lifecycle (duplicate, import, branding,
+                        pages editor, QR sheet, export, draft preview)
   css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
   styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample
@@ -100,6 +103,7 @@ These parts are simulated and would be replaced in production:
 - The map's "You are here" is the room whose QR code or link was opened — there is no real indoor positioning (no GPS/beacons).
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 - Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.
+- Google-Sheets import works only for sheets shared as "anyone with the link" — the server rewrites the link to Google's CSV export URL. No OAuth, no private sheets.
 
 ## Comparison with existing tools
 

@@ -49,7 +49,8 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **Indoor map:** an animated route and step-by-step directions between buildings.
 - **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join.
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
-- **Networking:** suggests people with matching interests and languages, plus a place to meet them.
+- **Networking:** suggests people with matching interests and languages, plus a place to meet them — `networking.html` lists interest groups and organizer-hosted lunch/networking spots (with room links to the map) that anyone can join.
+- **Live captions:** `captions.html` shows large-text captions per session with an EN/SK/DE language switch; staff/speakers get a caption console and admins a scripted demo transcript.
 - **Materials:** slides unlock after each session, plus event photos, session ratings and overall feedback.
 
 **For organizers** (the *Organizer* button)
@@ -84,6 +85,8 @@ public/               – the whole frontend, served statically by Express
   index.html          – app shell (loads js/main.js)
   hub.html            – launcher page linking every feature PoC
   admin.html          – admin event editor (list, create, JSON config, publish)
+  networking.html     – meetup groups & lunch/networking spots (task 23)
+  captions.html       – live captions with translation + staff console (task 23)
   css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
   styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample
@@ -94,7 +97,7 @@ public/               – the whole frontend, served statically by Express
 
 These parts are simulated and would be replaced in production:
 - Room occupancy is simulated. In production it would come from check-ins or sensors.
-- Captions are scripted lines. In production they would come from speech-to-text plus translation.
+- The caption source is MOCKED (labelled in the UI): staff type lines or admins run a scripted 12-line demo transcript — there is no audio capture or speech-to-text. Translation to the viewer language is real (server-side via the configured LLM fast model, cached per caption) and falls back to the original text with an "original" badge when the LLM is unavailable.
 - The assistant matches keywords. In production it would call a language model.
 - Slides and photos are placeholders.
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.

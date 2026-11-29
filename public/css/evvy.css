@@ -489,3 +489,13 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}
 .item.notif{gap:8px}
 .item.notif.unread{border-color:var(--accent-line);box-shadow:inset 0 0 0 .5px var(--accent-line),var(--sh-1)}
 .small-btn{min-height:36px;padding:4px 14px;font-size:var(--t-sm)}
+
+/* ---------- 6c. Networking + live captions (task 23) ---------- */
+/* large-text caption viewer (black stage like .captions, scrollable) */
+.capview{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;font-size:22px;line-height:1.4}
+.capview .capline{display:flex;flex-direction:column;gap:2px}
+.capview .capline p{margin:0}
+.capview .capline time{font-size:11px;color:#BDBDC9;font-variant-numeric:tabular-nums}
+.capview .capline .tag{align-self:flex-start}
+.capview .capwait{color:#BDBDC9;margin:0}
+.members-box{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}

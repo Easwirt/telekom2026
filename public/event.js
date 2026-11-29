@@ -8,7 +8,7 @@ window.EVENT_CONFIG = {
     tagline: "Beyond the agenda",
     date: "2027-05-12",
     dateLabel: "12 May 2027",
-    venue: "[VENUE / CITY]",
+    venue: { name: "BCT Forum", address: "Prievozska 4, 821 09 Bratislava, Slovakia", lat: 48.1447, lon: 17.1402 },
     attendees: 200,
     accent: "#E20074",
     wifi: { ssid: "[NETWORK]", password: "[PASSWORD]" },

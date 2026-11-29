@@ -48,6 +48,9 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **Reminders:** for example "your breakout starts in 10 min, ~3 min walk", with a button to show the route.
 - **Indoor map:** floors with floor plans, points of interest (toilets, food, exits), a real routed path with step-by-step directions — including a step-free option — and a per-room page as the target of room QR codes.
 - **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join.
+- **Indoor map:** an animated route and step-by-step directions between buildings.
+- **Event assistant in English, Slovak and German:** answers questions about rooms, lunch, Wi‑Fi, slides and which session to join. Ask "how do I get to the event?" and it links to the trip planner.
+- **AI trip planner (`trip.html`):** tell it where you come from, when you arrive and how you travel, and an agent plans the door-to-door trip — departure time, route, weather at the venue, parking/transit note, hotels and food near the venue (only if relevant), an arrival buffer before your first saved session and a checklist. Plans can be saved, edited, re-planned and exported as `.ics`. Built on free OpenStreetMap-family APIs (Nominatim, OSRM, Open-Meteo, Overpass) with a deterministic fallback planner, so it still works without the AI or offline (results are labelled *estimated* — public-transport timetables are never real). Configure the endpoints with `GEO_*` in `.env` (see `.env.example`); the agent shows its tool steps live while planning.
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them — `networking.html` lists interest groups and organizer-hosted lunch/networking spots (with room links to the map) that anyone can join.
 - **Live captions:** `captions.html` shows large-text captions per session with an EN/SK/DE language switch; staff/speakers get a caption console and admins a scripted demo transcript.
@@ -67,6 +70,10 @@ Edit only `public/event.js`:
 ```js
 window.EVENT_CONFIG = {
   event:    { name, date, dateLabel, venue, accent, wifi, helpdesk, languages },
+  // venue can be a string or an object; with an address and lat/lon the trip
+  // planner can geocode/route/weather it (lat/lon are backfilled from the
+  // address automatically on first use if missing):
+  // venue: { name, address: "Prievozska 4, 821 09 Bratislava, Slovakia", lat: 48.1447, lon: 17.1402 }
   rooms:    [{ id, name, building, floor, capacity, x, y, w, h }], // x/y/w/h = map position (0–100)
   entrance: { x, y, label },
   speakers: [{ id, name, role, bio, lang }],
@@ -81,7 +88,8 @@ window.EVENT_CONFIG = {
 ```
 server/               – Express app, pg pool, automatic migrations (Node 24, ES modules)
 server/migrations/    – SQL migrations (NNN_name.sql), applied on server start
-server/routes/        – API routers (auth, users, events, admin-events)
+server/routes/        – API routers (auth, users, events, admin-events, trip, …)
+server/services/      – event config, geo clients, trip agent, notifications, reminders
 server/test/          – tests (node --test)
 public/               – the whole frontend, served statically by Express
   index.html          – app shell (loads js/main.js)
@@ -91,10 +99,13 @@ public/               – the whole frontend, served statically by Express
                         pages editor, QR sheet, export, draft preview)
   networking.html     – meetup groups & lunch/networking spots (task 23)
   captions.html       – live captions with translation + staff console (task 23)
+  trip.html           – AI trip planner wizard (task 29)
   css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
   styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample
   js/                 – ES modules: main.js (boot + views), api.js, auth.js, i18n.js, admin.js
+  js/i18n/            – per-feature EN/SK/DE string dictionaries (trip.js, attendee.js, …)
+scripts/              – ops helpers; trip-playwright.cjs = browser check for the trip planner
 ```
 
 ## What the prototype fakes
@@ -103,6 +114,7 @@ These parts are simulated and would be replaced in production:
 - Room occupancy is simulated. In production it would come from check-ins or sensors.
 - The caption source is MOCKED (labelled in the UI): staff type lines or admins run a scripted 12-line demo transcript — there is no audio capture or speech-to-text. Translation to the viewer language is real (server-side via the configured LLM fast model, cached per caption) and falls back to the original text with an "original" badge when the LLM is unavailable.
 - The assistant matches keywords. In production it would call a language model.
+- Trip planner: hotel/restaurant/parking suggestions come from OpenStreetMap (names and positions only — no availability or prices), public-transport and flight times are estimated (no free timetable API), and weather is shown when the event date is inside the forecast horizon.
 - Slides and photos are placeholders.
 - The map's "You are here" is the room whose QR code or link was opened — there is no real indoor positioning (no GPS/beacons).
 - Invite-only sessions use a shared invite code from the event config (`registration.inviteOnlyCodes[]`). There are no per-person invitations — in production each guest would get a personal code.

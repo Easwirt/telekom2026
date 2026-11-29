@@ -520,3 +520,18 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:0;width:100%}.switchr
 .p3label{font-size:15px;line-height:1;cursor:pointer;pointer-events:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));min-width:var(--tap);min-height:var(--tap);display:flex;align-items:center;justify-content:center}
 /* explode slider (the generic input rule would box it in) */
 input[type=range]{width:100%;min-height:var(--tap);border:none;background:transparent;padding:0;box-shadow:none;accent-color:var(--accent)}
+
+/* ---------- 7. Trip planner (task 29) ---------- */
+/* wizard origin suggestions */
+#suggbox .item{text-align:left}
+/* live agent steps */
+.steprow{display:flex;align-items:center;gap:10px;min-height:var(--tap);flex-direction:row}
+.stepdot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.stepdot.warn{background:var(--warn)}
+/* itinerary legs */
+.item.leg{gap:6px}
+/* checklist rows (44px touch targets) */
+.checkrow{display:flex;align-items:center;gap:12px;min-height:var(--tap);cursor:pointer}
+.checkrow input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
+/* static venue map preview */
+.tripmap{width:100%;height:auto;display:block;border-radius:var(--r-md);border:1px solid var(--line);margin-bottom:var(--s3)}

@@ -35,19 +35,12 @@ function pickContent(payload) {
   return typeof content === 'string' ? content : null;
 }
 
-// One chat completion. Returns the assistant message text.
-//   chat({ messages, model, json })  — json adds response_format:json_object
-export async function chat({ messages, model, json = false, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+// Transport shared by chat() and chatWithTools(): posts the body to
+// $LLM_BASE_URL/chat/completions and returns the raw assistant message
+// (content + optional tool_calls). Env (base URL, key) is read per call.
+async function postChatCompletions(body, timeoutMs) {
   const base = baseUrl();
   if (!base) throw new LlmError('llm_not_configured');
-  const chosen = resolveModel(model);
-  if (!chosen) throw new LlmError('llm_not_configured');
-  if (!Array.isArray(messages) || messages.length === 0) {
-    throw new LlmError('llm_bad_request');
-  }
-
-  const body = { model: chosen, messages };
-  if (json) body.response_format = { type: 'json_object' };
 
   const headers = { 'content-type': 'application/json' };
   const apiKey = env('LLM_API_KEY');
@@ -76,9 +69,49 @@ export async function chat({ messages, model, json = false, timeoutMs = DEFAULT_
   } catch {
     throw new LlmError('llm_bad_response');
   }
-  const content = pickContent(payload);
+  const message = payload?.choices?.[0]?.message;
+  if (!message || typeof message !== 'object') throw new LlmError('llm_bad_response');
+  return message;
+}
+
+// One chat completion. Returns the assistant message text.
+//   chat({ messages, model, json })  — json adds response_format:json_object
+export async function chat({ messages, model, json = false, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+  const chosen = resolveModel(model);
+  if (!chosen) throw new LlmError('llm_not_configured');
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw new LlmError('llm_bad_request');
+  }
+
+  const body = { model: chosen, messages };
+  if (json) body.response_format = { type: 'json_object' };
+
+  const message = await postChatCompletions(body, timeoutMs);
+  const content = pickContent({ choices: [{ message }] });
   if (content === null) throw new LlmError('llm_bad_response');
   return content;
+}
+
+// One tool-calling chat completion (task 29). `tools` follows the
+// OpenAI-compatible tools param; returns the full assistant message so the
+// agent loop can read message.tool_calls ([]-shaped entries with
+// { id, type, function: { name, arguments } }). Content may be empty when
+// the model only wants to call tools.
+export async function chatWithTools({ messages, tools, model, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+  const chosen = resolveModel(model);
+  if (!chosen) throw new LlmError('llm_not_configured');
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw new LlmError('llm_bad_request');
+  }
+
+  const body = { model: chosen, messages };
+  if (Array.isArray(tools) && tools.length) body.tools = tools;
+
+  const message = await postChatCompletions(body, timeoutMs);
+  const hasContent = typeof message.content === 'string';
+  const hasToolCalls = Array.isArray(message.tool_calls) && message.tool_calls.length > 0;
+  if (!hasContent && !hasToolCalls) throw new LlmError('llm_bad_response');
+  return message;
 }
 
 // Strips optional markdown fences some models wrap JSON in.

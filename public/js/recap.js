@@ -178,7 +178,7 @@ function recordingRow(r) {
   return `<div class="mrow">
     <span class="ic" aria-hidden="true">▶️</span>
     <span class="grow"><strong>${esc(r.title)}</strong><small>${esc(r.session_title ?? TT.allSessions)}</small></span>
-    <a class="btn small-btn" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(TT.watch)}</a>
+    <a class="btn small-btn" href="${esc(r.url.startsWith('/') && r.session_id ? `/replay.html?e=${encodeURIComponent(state.slug)}&s=${encodeURIComponent(r.session_id)}` : r.url)}" ${r.url.startsWith('/') && r.session_id ? '' : 'target="_blank" rel="noopener"'}>${esc(TT.watch)}</a>
   </div>`;
 }
 

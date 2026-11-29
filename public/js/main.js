@@ -20,6 +20,7 @@ import { speakerById, speakerSheetHTML } from './attendee/speakers.js';
 import { loadMaterials } from './attendee/materials.js';
 import { downloadBlob, downloadICS } from './attendee/ics.js';
 import { isOnline } from './offline.js'; // also wires the offline banner (task 17)
+import { DICT as TRANSCRIBE_I18N } from './i18n/transcribe.js'; // task 30: recording notice + replay link
 import './pwa.js'; // registers /sw.js so / keeps working offline (task 17)
 
 // ---------- storage (safe) ----------
@@ -57,10 +58,12 @@ const S = {
   organizer: false,
   preview: false,                // task 19: ?preview=1 ribbon
   pushed: [],
+  recState: null,                // task 30: { recording, replay } for the open session sheet
   toast: null
 };
 const T = (k) => t(S.lang, k);
 const TP = (k) => LIFECYCLE_I18N[S.lang]?.[k] ?? LIFECYCLE_I18N.en[k] ?? k; // task 19 dict
+const TT = (k) => TRANSCRIBE_I18N[S.lang]?.[k] ?? TRANSCRIBE_I18N.en[k] ?? k; // task 30 dict
 
 // ---------- helpers ----------
 const toMin = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
@@ -543,6 +546,14 @@ function viewRecapMini() {
     <button class="btn" data-act="ics">.ics</button></div>`;
 }
 
+// ---------- task 30: recording notice + replay link on the session sheet ----------
+function loadRecState(id) {
+  S.recState = null;
+  api(`/api/events/${encodeURIComponent(S.eventSlug)}/sessions/${encodeURIComponent(id)}/recording-state`)
+    .then((rs) => { if (S.detail === id) { S.recState = rs; render(); } })
+    .catch(() => { /* recording info is optional decoration */ });
+}
+
 // ---------- session detail sheet ----------
 const CAPTIONS = {
   en: ['…so the network becomes a platform, not just a pipe.', 'Today 70% of incidents are detected before customers notice.', 'Let us look at three use cases from this year.'],
@@ -568,6 +579,8 @@ function viewDetail() {
     <div class="row wrap" style="gap:6px">${live ? '<span class="tag acc">LIVE</span>' : ''}${plan === 'B' ? `<span class="tag">${esc(T('planB'))}</span>` : ''}${s.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${o ? `<span class="tag ${crowdTag(o)}">${crowdLabel(o)} ${Math.round(o * 100)}%</span>` : ''}</div>
     <p class="small">${esc(s.desc ?? '')}</p>
     ${s.speakers.map((id) => { const p = CFG.speakers.find((x) => x.id === id) || {}; return `<button class="item" data-act="speaker" data-id="${esc(id)}" style="flex-direction:row;align-items:center" aria-label="${esc(p.name ?? '?')}">${p.photo_url ? `<img class="profile-photo" src="${esc(p.photo_url)}" alt="">` : `<span class="avatar">${esc(initials(p.name || '?'))}</span>`}<span style="min-width:0;text-align:left"><strong>${esc(p.name ?? '?')}</strong><br><span class="muted">${esc(p.role ?? '')} · ${esc((p.lang || 'en').toUpperCase())}</span></span></button>`; }).join('')}
+    ${S.recState?.recording ? `<div class="recnotice"><span class="recdot" aria-hidden="true"></span><span>${esc(TT('recNoticeAttendee'))}</span></div>` : ''}
+    ${S.recState?.replay ? `<a class="btn block" href="/replay.html?e=${encodeURIComponent(S.eventSlug || '')}&s=${encodeURIComponent(s.id)}">▶ ${esc(TT('watchReplay'))}</a>` : ''}
     ${cf.length ? `<div class="card warn"><span class="small"><strong>${T('conflict')}:</strong> ${cf.map((c) => esc(c.title)).join(', ')}${saved ? '' : ' — ' + esc(T('planBHint'))}</span></div>` : ''}
     <div class="grid3">
       ${saved ? `
@@ -675,7 +688,7 @@ document.addEventListener('click', (e) => {
     case 'lang': { const ls = CFG.event.languages || ['en']; set({ lang: ls[(ls.indexOf(S.lang) + 1) % ls.length], capLang: ls[(ls.indexOf(S.lang) + 1) % ls.length] }); break; }
     case 'login': renderLogin(); break;
     case 'logout': store.set('agenda', {}); authLogout().finally(() => { location.href = '/'; }); break;
-    case 'open': set({ detail: id, speaker: null }); if (!S.materials[id]) loadMaterials(S.eventSlug, id).then((m) => { if (m && m.length) { S.materials[id] = m; if (S.detail === id) render(); } }).catch(() => {}); break;
+    case 'open': set({ detail: id, speaker: null }); loadRecState(id); if (!S.materials[id]) loadMaterials(S.eventSlug, id).then((m) => { if (m && m.length) { S.materials[id] = m; if (S.detail === id) render(); } }).catch(() => {}); break;
     case 'close': set({ detail: null, speaker: null }); break;
     case 'speaker': set({ speaker: id, detail: null }); break;
     case 'save': {
@@ -784,7 +797,7 @@ async function boot() {
   if (params.get('live') === '1') { const d = new Date(); S.clock = d.getHours() * 60 + d.getMinutes(); setInterval(() => { const n = new Date(); S.clock = n.getHours() * 60 + n.getMinutes(); render(); }, 30000); }
   if (params.get('t')) S.clock = toMin(params.get('t'));
   // deep link from room-sign QR: ?s=b1
-  if (params.get('s')) S.detail = params.get('s');
+  if (params.get('s')) { S.detail = params.get('s'); loadRecState(S.detail); }
 
   render();
 

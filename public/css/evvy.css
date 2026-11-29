@@ -566,3 +566,38 @@ input[type=range]{width:100%;min-height:var(--tap);border:none;background:transp
 .npsrow{display:flex;gap:4px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
 .npsrow::-webkit-scrollbar{display:none}
 .npsrow .chip{flex:0 0 auto;min-width:44px}
+/* ---------- Live transcription + replays (task 30) ---------- */
+/* "Recording" indicator strip on the capture page + attendee notice */
+.recstrip{display:flex;align-items:center;gap:10px;min-height:var(--tap);padding:8px 14px;border-radius:var(--r-md);border:1px dashed var(--line2);background:var(--soft);color:var(--muted);font-size:var(--t-sm)}
+.recstrip.on{border-color:color-mix(in oklab,var(--bad) 55%,var(--card));background:var(--bad-soft);color:var(--ink)}
+.recdot{width:12px;height:12px;border-radius:50%;background:var(--line2);flex:0 0 12px}
+.recstrip.on .recdot{background:var(--bad);animation:pulse 1.4s infinite}
+.recbadge{font-weight:800;font-size:var(--t-xs);letter-spacing:.1em;color:var(--bad);white-space:nowrap}
+.recdot-text{min-width:0}
+.warn-text{color:var(--warn)}
+/* session sheet notice (attendee, while a recording is active) */
+.recnotice{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--r-md);background:var(--warn-soft);border:1px solid color-mix(in oklab,var(--warn) 45%,var(--card));font-size:var(--t-sm)}
+.recnotice .recdot{background:var(--warn);animation:pulse 1.4s infinite}
+/* media player: full-width, rounded, respects light/dark via the card */
+.player{width:100%;border-radius:var(--r-md);background:#000;min-height:44px}
+.player-card video.player{aspect-ratio:16/9;object-fit:contain}
+/* clickable transcript that follows playback */
+.translist{display:flex;flex-direction:column;gap:4px;max-height:56vh;overflow-y:auto}
+.transline{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1px solid transparent;border-radius:var(--r-md);padding:8px 10px;min-height:44px;color:var(--ink);font-size:var(--t-md);line-height:1.4}
+.transline:hover{background:var(--soft)}
+.transline.on{border-color:var(--accent-line);background:var(--accent-soft)}
+.transline time{flex:0 0 auto;color:var(--muted);font-size:var(--t-xs);font-variant-numeric:tabular-nums;padding-top:3px}
+.transline span{min-width:0}
+/* transcript search */
+.searchbox{width:100%;min-height:var(--tap);border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card);color:var(--ink);padding:8px 14px;font-size:var(--t-md)}
+.searchbox:focus-visible{outline:2px solid var(--focus)}
+.follow{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.follow input{width:18px;height:18px;accent-color:var(--accent)}
+/* chapters */
+.chapterlist{display:flex;flex-direction:column;gap:4px}
+.chapter{display:flex;gap:10px;align-items:center;min-height:44px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 12px;color:var(--ink);font-size:var(--t-md)}
+.chapter:hover{border-color:var(--line2);background:var(--soft)}
+.chapter time{color:var(--muted);font-size:var(--t-xs);font-variant-numeric:tabular-nums}
+/* AI summary + quotes */
+.summary{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.quote{margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--soft);border-radius:0 var(--r-md) var(--r-md) 0;font-size:var(--t-sm)}

@@ -10,6 +10,7 @@ import { createEventsRouter } from './routes/events.js';
 import { createCheckinRouter } from './routes/checkin.js';
 import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
+import { createBuilderRouter } from './routes/builder.js';
 import { createQuizRouter } from './routes/quiz.js';
 import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createChatRouter } from './routes/chat.js';
@@ -51,6 +52,7 @@ export function createApp({ pool, mailer } = {}) {
   // announcements), so mount order no longer matters for the routers above.
   app.use('/api/events', createLiveRouter(db));
   app.use('/api/admin/events', createAdminEventsRouter(db));
+  app.use('/api/admin/events', createBuilderRouter(db));
   app.use('/api/admin/ai', createAdminAiRouter(db));
   app.use('/uploads', uploadsStatic());
 

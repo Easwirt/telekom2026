@@ -59,6 +59,9 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - A **config editor**: change the JSON in the browser and the app updates straight away, then export the result as `event.js`.
 - An **event lifecycle screen** (`events-admin.html`): duplicate an event into an editable draft, import data (JSON config, sessions/speakers CSV with a dry-run check, or a Google Sheet link), upload branding (logo, hero, accent colour), build simple info pages (FAQ and sponsors templates), hand out printable QR-code sheets (one QR for the event, one per room), export all event data as one re-importable JSON file, and preview a draft as an attendee (with a visible PREVIEW ribbon). Draft events are hidden from attendees until published.
 - A **registration desk** (`staff.html`): live attendee search with status badges and check-in, walk-in registration with instant ticket codes, per-session signup counts with capacity bars and waitlists, the attendee list and a CSV export.
+- **Q&A moderation** (`moderate.html`): staff, speakers and admins approve, hide and answer audience questions in real time, filter per session and get a big-screen answered list. The per-event switch `moderation.enabled` in the event config (toggle in the page, admin only) makes new questions wait as *pending* until approved; hidden/pending questions are never served to attendees.
+- **Staff portal** (`staff-portal.html`): my duties (from admin-set staff assignments), a live dashboard (now/next sessions with rooms, open issue count, pending questions, checkpoint counts vs capacity, staff-only announcements), issue triage (ack → resolved, assign to a teammate with an `ops` notification), an internal staff chat channel and staff instructions (a staff-only block page, hidden from the public pages API).
+- **Issue reports:** any signed-in user can report a problem (room / tech / safety / other). The reusable button module `public/js/report-issue.js` exports `mountReportButton(el)` — attendee pages can drop it in with one import; the slug comes from `?event=`, `<body data-event>` or the option object.
 
 ## Reusing it for another event
 
@@ -91,6 +94,9 @@ public/               – the whole frontend, served statically by Express
                         pages editor, QR sheet, export, draft preview)
   networking.html     – meetup groups & lunch/networking spots (task 23)
   captions.html       – live captions with translation + staff console (task 23)
+  moderate.html       – Q&A moderation for staff/speakers/admins (task 22)
+  staff-portal.html   – staff portal: duties, dashboard, issues, chat,
+                        instructions (task 22)
   css/evvy.css        – Evvy design system: tokens (light/dark), components, page blocks
   styles.css          – legacy shim, @imports css/evvy.css
   event.js            – event config; now only the offline fallback / import sample

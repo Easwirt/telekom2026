@@ -54,6 +54,9 @@ The app has a login screen: enter your email and Evvy sends a one-time magic lin
 - **Live tools inside each session:** check-in, captions with translation, reactions, and Q&A with upvotes.
 - **Networking:** suggests people with matching interests and languages, plus a place to meet them — `networking.html` lists interest groups and organizer-hosted lunch/networking spots (with room links to the map) that anyone can join.
 - **Live captions:** `captions.html` shows large-text captions per session with an EN/SK/DE language switch; staff/speakers get a caption console and admins a scripted demo transcript.
+- **Works offline:** the app shell, event info (config, agenda, map, announcements, pages, materials) and the last-visited pages keep working without a network, with an offline banner while you are disconnected.
+- **Offline ticket scanning for staff:** the scanner queues scans on the device (IndexedDB) when offline, validates them against a roster downloaded earlier, and syncs everything idempotently when the connection returns.
+- **Networking:** suggests people with matching interests and languages, plus a place to meet them.
 - **Materials:** slides unlock after each session, plus event photos, session ratings and overall feedback.
 
 **For organizers** (the *Organizer* button)
@@ -119,6 +122,7 @@ These parts are simulated and would be replaced in production:
 - The map's "You are here" is the room whose QR code or link was opened — there is no real indoor positioning (no GPS/beacons).
 - Invite-only sessions use a shared invite code from the event config (`registration.inviteOnlyCodes[]`). There are no per-person invitations — in production each guest would get a personal code.
 - Registration requirements (`requireName`, `requireEmail`) are read from the event config and enforced at signup; walk-in registrations don't send emails beyond the existing ticket mailer.
+- Offline ticket validation uses a roster the staff device downloaded earlier (PoC trust model: the roster lives in the staff browser's local storage). In production it would be scoped, encrypted and refreshed per shift.
 - The backend is a skeleton so far (health endpoint, migrations, static hosting), so announcements, Q&A and check-ins are still stored on the device only.
 - Notification reminders (task 16) run in-process on an interval — no job queue. Browser notifications use the plain Notification API, not Web Push; reminders stay quiet until `agenda_items` (smart agenda, task 13) exists.
 - Google-Sheets import works only for sheets shared as "anyone with the link" — the server rewrites the link to Google's CSV export URL. No OAuth, no private sheets.

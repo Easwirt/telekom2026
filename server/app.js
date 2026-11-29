@@ -9,6 +9,7 @@ import { createUsersRouter } from './routes/users.js';
 import { createEventsRouter } from './routes/events.js';
 import { createCheckinRouter } from './routes/checkin.js';
 import { createRegistrationsRouter } from './routes/registrations.js';
+import { createCheckinSyncRouter } from './routes/checkin-sync.js';
 import { createLiveRouter } from './routes/live.js';
 import { createAdminEventsRouter } from './routes/admin-events.js';
 import { createBuilderRouter } from './routes/builder.js';
@@ -63,6 +64,7 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createMap3dRouter(db));
   app.use('/api/events', createAgendaRouter(db));
   app.use('/api/events', createQrRouter(db)); // task 19, before live.js
+  app.use('/api/events', createCheckinSyncRouter(db));
   // live.js guards only its own subpaths (questions, votes, reactions,
   // announcements), so mount order no longer matters for the routers above.
   // Task 16 re-implements /:slug/announcements with audience targeting and

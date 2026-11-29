@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evvy — Offline</title>
+<meta name="theme-color" content="#14141B">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="/css/evvy.css">
+<script type="module">
+  // Strings come from the shared offline i18n module (precached with the
+  // shell); if even that is unavailable, the EN text below stays.
+  try {
+    const { translate } = await import('/js/offline.js');
+    const lang = (localStorage.getItem('evvy:lang') ?? 'en').slice(0, 2);
+    document.getElementById('t').textContent = translate('offlineTitle');
+    document.getElementById('m').textContent = translate('offlineMsg');
+    document.getElementById('r').textContent = translate('retry');
+    document.documentElement.lang = ['en', 'sk', 'de'].includes(lang) ? lang : 'en';
+  } catch (e) { /* fully offline first run — EN fallback text remains */ }
+</script>
+</head>
+<body>
+<div class="page">
+  <header class="pagehead">
+    <a class="brand" href="/hub.html" aria-label="Evvy hub"><span class="logo" aria-hidden="true">E</span><span class="brandname">Evvy</span></a>
+    <span class="pagetitle">Evvy</span>
+    <div class="actions"></div>
+  </header>
+  <main id="main">
+    <div class="card" style="text-align:center;padding:32px 20px">
+      <h1 id="t" style="margin:0 0 8px;font-size:var(--t-xl)">You are offline</h1>
+      <p id="m" class="muted" style="margin:0 0 20px">Evvy needs a connection for this page. Saved event info still works.</p>
+      <button class="btn primary block" id="r" onclick="location.reload()">Try again</button>
+      <p class="small muted" style="margin-top:16px"><a href="/" style="color:var(--accent)">/</a> — cached schedule, agenda, map</p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

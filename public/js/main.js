@@ -19,6 +19,8 @@ import { BLOCKS, emptyFilters, isFiltering, matches, filterOptions } from './att
 import { speakerById, speakerSheetHTML } from './attendee/speakers.js';
 import { loadMaterials } from './attendee/materials.js';
 import { downloadBlob, downloadICS } from './attendee/ics.js';
+import { isOnline } from './offline.js'; // also wires the offline banner (task 17)
+import './pwa.js'; // registers /sw.js so / keeps working offline (task 17)
 
 // ---------- storage (safe) ----------
 const store = {
@@ -242,7 +244,18 @@ async function fetchEventConfig() {
 async function loadConfig() {
   const override = store.get('config', null); // organizer "Apply" (local preview)
   if (override) { CFG = override; return; }
-  CFG = (await fetchEventConfig().catch(() => null)) ?? window.EVENT_CONFIG ?? null;
+  try {
+    CFG = (await fetchEventConfig()) ?? window.EVENT_CONFIG ?? null;
+    // Remember the real config so an offline revisit shows it, not the demo.
+    if (CFG?.event) store.set('lastconfig', { slug: S.eventSlug, config: CFG });
+  } catch {
+    // Offline: the service worker serves /api/events/:slug/config from cache,
+    // but the /api/events list is live-only — fall back to the last real
+    // config, then to the bundled demo (public/event.js).
+    const saved = store.get('lastconfig', null);
+    CFG = saved?.config ?? window.EVENT_CONFIG ?? null;
+    if (saved?.slug) S.eventSlug = saved.slug;
+  }
 }
 
 // ---------- header ----------
@@ -731,7 +744,15 @@ async function boot() {
   // Task 19: ?preview=1 shows the preview ribbon (only admin/staff sessions
   // can actually load a draft event's config).
   S.preview = new URLSearchParams(location.search).get('preview') === '1';
-  S.user = await getSession().catch(() => null);
+  try {
+    S.user = await getSession();
+    if (S.user) store.set('user', S.user); // remembered for offline boot
+  } catch {
+    // /api/auth/me is per-user data and never cached: when it is simply
+    // unreachable (offline), restore the last known session so the cached
+    // event renders (task 17). Guests continue without login (task 14).
+    S.user = isOnline() ? null : store.get('user', null);
+  }
 
   await loadConfig().catch(() => { CFG = window.EVENT_CONFIG ?? null; });
   if (!CFG || !CFG.event) {

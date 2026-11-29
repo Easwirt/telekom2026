@@ -5,11 +5,14 @@
 // Channels are validated by shape only and spring into existence on first
 // message: the PoC host may open a session channel before the program lists
 // it, and the UI builds its switcher from the event config.
+// Task 22 (live ops): the internal 'staff' channel — readable/writable by
+// staff and admin only (attendees and speakers get 403 on both routes).
 import { Router } from 'express';
 import { requireAuth } from '../auth.js';
 import { broadcast } from '../ws.js';
 
 const SESSION_CHANNEL_RE = /^session-([A-Za-z0-9_-]{1,64})$/;
+const STAFF_CHANNEL = 'staff';
 
 function room(slug) {
   return `event:${slug}`;
@@ -27,11 +30,16 @@ function publicMessage(row) {
   };
 }
 
-// Accepts "general" or "session-<id>".
+// Accepts "general", "staff" or "session-<id>".
 function parseChannel(raw) {
   const channel = String(raw ?? '');
-  if (channel === 'general' || SESSION_CHANNEL_RE.test(channel)) return channel;
+  if (channel === 'general' || channel === STAFF_CHANNEL || SESSION_CHANNEL_RE.test(channel)) return channel;
   return null;
+}
+
+// The staff-only channel is for the ops team (task 22).
+function isOrganizer(user) {
+  return !!user && (user.role === 'admin' || user.role === 'staff');
 }
 
 export function createChatRouter(pool) {
@@ -55,6 +63,9 @@ export function createChatRouter(pool) {
     try {
       const channel = parseChannel(req.params.channel);
       if (!channel) return res.status(400).json({ error: 'invalid_channel' });
+      if (channel === STAFF_CHANNEL && !isOrganizer(req.user)) {
+        return res.status(403).json({ error: 'forbidden' });
+      }
       const { rows } = await pool.query(
         `select * from (
            select m.*, u.name as author_name, u.email::text as author_email
@@ -76,6 +87,9 @@ export function createChatRouter(pool) {
     try {
       const channel = parseChannel(req.params.channel);
       if (!channel) return res.status(400).json({ error: 'invalid_channel' });
+      if (channel === STAFF_CHANNEL && !isOrganizer(req.user)) {
+        return res.status(403).json({ error: 'forbidden' });
+      }
       const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
       if (text.length < 1 || text.length > 2000) {
         return res.status(400).json({ error: 'invalid_text' });

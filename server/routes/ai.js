@@ -739,17 +739,22 @@ export function createAiEventsRouter(pool) {
   });
 
   // Public page read — no login (visitors follow a QR/link).
+  // Task 22: pages flagged staff_only (e.g. the staff instructions) answer
+  // 404 here for everyone except signed-in admin/staff.
   router.get('/:slug/pages/:page', loadEvent, async (req, res, next) => {
     try {
       const { rows: [page] } = await pool.query(
-        `select slug, title, blocks, created_at
+        `select slug, title, blocks, staff_only, created_at
            from pages
           where event_id = $1 and slug = $2
           limit 1`,
         [req.event.id, req.params.page]
       );
       if (!page) return res.status(404).json({ error: 'not_found' });
-      res.json(page);
+      const isStaffish = req.user && (req.user.role === 'admin' || req.user.role === 'staff');
+      if (page.staff_only && !isStaffish) return res.status(404).json({ error: 'not_found' });
+      const { staff_only, ...out } = page;
+      res.json(out);
     } catch (err) {
       next(err);
     }

@@ -34,6 +34,8 @@ import { createPlatformRouter } from './routes/platform.js'; // task 25
 import { createMetricsMiddleware } from './middleware/metrics.js'; // task 25
 import { createFeedbackRouter } from './routes/feedback.js';
 import { createRecapRouter } from './routes/recap.js';
+import { createPrivacyRouter } from './routes/privacy.js'; // task 26
+import { createSecurityMiddleware, parseTrustProxy } from './middleware/security.js'; // task 26
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -44,10 +46,12 @@ export function createApp({ pool, mailer } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+  app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY)); // task 26: off unless behind a proxy (Caddy)
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(attachUser(db));
   app.use(createMetricsMiddleware(db)); // task 25: request_metrics ring buffer (before routers)
+  app.use(createSecurityMiddleware(db)); // task 26: headers, rate limit, audit (before routers)
 
   app.get('/api/health', async (req, res) => {
     try {
@@ -59,6 +63,7 @@ export function createApp({ pool, mailer } = {}) {
   });
 
   app.use('/api/auth', createAuthRouter(db, { mailer }));
+  app.use('/api', createPrivacyRouter(db)); // task 26: /api/me export+delete, /api/admin deletion-requests, audit, retention, sessions, backup
   app.use('/api/me', createMePrefsRouter(db));
   app.use('/api/platform', createPlatformRouter(db, { mailer })); // task 25: platform admin console (admin only)
   app.use('/api/users', createUsersRouter(db));

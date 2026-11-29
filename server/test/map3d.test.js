@@ -74,6 +74,12 @@ async function createEvent(base, admin) {
     method: 'POST', jar: admin.j, body: { name: 'Map 3D PoC', slug },
   });
   assert.equal(res.status, 201);
+  // New events are drafts (task 19) and drafts are not public: publish so the
+  // anonymous /map/3d reads below see the event.
+  const pub = await call(base, `/api/admin/events/${slug}/publish`, {
+    method: 'POST', jar: admin.j, body: { published: true },
+  });
+  assert.equal(pub.status, 200);
   return slug;
 }
 

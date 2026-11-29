@@ -6,6 +6,7 @@
 import { api, ApiError } from './api.js';
 import { getSession, requestMagicLink, devLogin, devLoginAvailable, logout as authLogout, isEmail } from './auth.js';
 import { t, storedLang } from './i18n.js';
+import { LIFECYCLE_I18N } from './i18n/lifecycle.js'; // task 19: preview ribbon strings
 import { applyAccent } from './accent.js';
 
 // ---------- storage (safe) ----------
@@ -37,10 +38,12 @@ const S = {
   capLang: 'en',
   capIdx: 0,
   organizer: false,
+  preview: false,                // task 19: ?preview=1 ribbon
   pushed: [],
   toast: null
 };
 const T = (k) => t(S.lang, k);
+const TP = (k) => LIFECYCLE_I18N[S.lang]?.[k] ?? LIFECYCLE_I18N.en[k] ?? k; // task 19 dict
 
 // ---------- helpers ----------
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -166,6 +169,16 @@ async function renderLogin() {
 // ---------- config loading (API first, event.js as fallback) ----------
 async function fetchEventConfig() {
   // AC: main.js fetches /api/events, then /api/events/:slug/config.
+  // Task 19 preview (?e=<slug>&preview=1): drafts are hidden from the public
+  // list, so admins/staff fetch the config directly with the preview flag.
+  const params = new URLSearchParams(location.search);
+  if (params.get('preview') === '1' && params.get('e')) {
+    try {
+      const previewConfig = await api(`/api/events/${encodeURIComponent(params.get('e'))}/config?preview=1`);
+      S.eventSlug = params.get('e');
+      return previewConfig;
+    } catch { /* fall back to the normal published flow */ }
+  }
   const events = await api('/api/events');
   if (!Array.isArray(events) || events.length === 0) return null;
   const wanted = new URLSearchParams(location.search).get('e');
@@ -519,7 +532,9 @@ function render() {
     document.getElementById('app').innerHTML = `<div class="shell"><div class="demobar" id="demo" role="group" aria-label="Demo controls">
       <span>Demo time</span><strong id="democlock"></strong>
       <input type="range" id="demorange" step="5" data-act="clock" aria-label="Demo time">
-      <button class="chip" id="demoorg" data-act="org"></button><a class="chip" href="/hub.html">Hub</a></div><div id="view"></div></div><div id="overlays"></div>`;
+      <button class="chip" id="demoorg" data-act="org"></button><a class="chip" href="/hub.html">Hub</a></div>
+      ${S.preview ? `<div class="preview-ribbon" role="status">◀ PREVIEW · ${esc(TP('lcPreview'))} ▶</div>` : ''}
+      <div id="view"></div></div><div id="overlays"></div>`;
   }
   const rng = document.getElementById('demorange');
   rng.min = dayStart() - 120; rng.max = dayEnd() + 180; if (document.activeElement !== rng) rng.value = now();
@@ -610,6 +625,9 @@ function ask(q) {
 
 // ---------- boot ----------
 async function boot() {
+  // Task 19: ?preview=1 shows the preview ribbon (only admin/staff sessions
+  // can actually load a draft event's config).
+  S.preview = new URLSearchParams(location.search).get('preview') === '1';
   S.user = await getSession().catch(() => null);
   if (!S.user) { renderLogin(); return; }
 

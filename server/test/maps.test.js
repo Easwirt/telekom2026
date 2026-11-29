@@ -105,11 +105,15 @@ test('maps API: image upload authz + validation, rooms validation, public map', 
     const slug = `map-${randomUUID().slice(0, 8)}`;
 
     try {
-      // event to attach the map to (draft is enough — map GET is per-slug)
+      // event to attach the map to. It is published immediately: since task
+      // 19 a DRAFT hides every public route (404 for anonymous/attendee),
+      // which would mask the map router's own 401/403 semantics under test.
       const created = await call(base, '/api/admin/events', {
         method: 'POST', jar: admin.j, body: { name: 'Map PoC', slug },
       });
       assert.equal(created.status, 201);
+      const pub = await call(base, `/api/admin/events/${slug}/publish`, { method: 'POST', jar: admin.j, body: { published: true } });
+      assert.equal(pub.status, 200);
 
       // --- unknown event → 404 ---
       const missing = await call(base, `/api/events/nope-${randomUUID().slice(0, 8)}/map`, { method: 'GET' });

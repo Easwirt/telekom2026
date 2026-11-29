@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { createApp } from '../app.js';
 import { createPool } from '../db.js';
+import { runMigrations } from '../migrate.js';
 import { resolveTestDbUrl } from './db-url.js';
 import { loadEventConfigFile, seedFromEventFile } from '../seed.js';
 import { importEventConfig, getEventConfig } from '../services/eventConfig.js';
@@ -107,10 +109,27 @@ test('GET /api/events/tech-forward/config returns the event.js config; unknown s
 });
 
 test('seedFromEventFile seeds only when events is empty and is idempotent', async () => {
-  const pool = createPool();
+  // Runs on a throwaway <db>_seed database: the test needs an EMPTY events
+  // table, and wiping the shared <db>_test one would race with the other
+  // test files that `node --test` runs in parallel (they create their own
+  // events with random slugs and would lose them mid-test).
+  const shared = new URL(process.env.DATABASE_URL);
+  const baseName = decodeURIComponent(shared.pathname.replace(/^\//, ''));
+  const scratchName = `${baseName}-seed`;
+  shared.pathname = `/${scratchName}`;
+  const scratchUrl = shared.toString();
+
+  const dropCreate = async (sql) => {
+    const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await admin.connect();
+    try { await admin.query(sql); } finally { await admin.end(); }
+  };
+  await dropCreate(`drop database if exists "${scratchName}"`);
+  await dropCreate(`create database "${scratchName}"`);
+
+  const pool = new pg.Pool({ connectionString: scratchUrl, max: 2 });
   try {
-    await seedFromEventFile(pool); // ensure a defined starting state
-    await pool.query('delete from events');
+    await runMigrations(pool);
 
     const first = await seedFromEventFile(pool);
     assert.equal(first.seeded, true);
@@ -138,5 +157,6 @@ test('seedFromEventFile seeds only when events is empty and is idempotent', asyn
     });
   } finally {
     await pool.end();
+    await dropCreate(`drop database if exists "${scratchName}"`).catch(() => {});
   }
 });

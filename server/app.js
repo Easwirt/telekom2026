@@ -15,6 +15,9 @@ import { createAiEventsRouter, createAdminAiRouter } from './routes/ai.js';
 import { createChatRouter } from './routes/chat.js';
 import { createStatsRouter } from './routes/stats.js';
 import { createMapsRouter, uploadsStatic } from './routes/maps.js';
+import { createLifecycleRouter } from './routes/lifecycle.js';
+import { createPagesAdminRouter } from './routes/pages-admin.js';
+import { createQrRouter, createAdminQrRouter } from './routes/qr.js';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -47,10 +50,14 @@ export function createApp({ pool, mailer } = {}) {
   app.use('/api/events', createChatRouter(db));
   app.use('/api/events', createStatsRouter(db));
   app.use('/api/events', createMapsRouter(db));
+  app.use('/api/events', createQrRouter(db)); // task 19, before live.js
   // live.js guards only its own subpaths (questions, votes, reactions,
   // announcements), so mount order no longer matters for the routers above.
   app.use('/api/events', createLiveRouter(db));
+  app.use('/api/admin/events', createPagesAdminRouter(db)); // task 19 (mounted first: its admin/staff use() must not be shadowed by the admin-only routers below)
   app.use('/api/admin/events', createAdminEventsRouter(db));
+  app.use('/api/admin/events', createLifecycleRouter(db)); // task 19
+  app.use('/api/admin/events', createAdminQrRouter(db)); // task 19
   app.use('/api/admin/ai', createAdminAiRouter(db));
   app.use('/uploads', uploadsStatic());
 

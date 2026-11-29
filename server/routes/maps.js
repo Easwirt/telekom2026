@@ -12,7 +12,7 @@ import express, { Router } from 'express';
 import multer from 'multer';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, writeFile, unlink } from 'node:fs/promises';
-import { join, basename } from 'node:path';
+import { join, basename, extname } from 'node:path';
 import { requireRole } from '../auth.js';
 import { getEventConfig } from '../services/eventConfig.js';
 
@@ -863,7 +863,19 @@ export function createMapsRouter(pool) {
   return router;
 }
 
-// Static serving for uploaded images at /uploads/<name>.
+// Static serving for uploads at /uploads/<name>. Task 20 reuses this for
+// speaker materials: non-images (pdf/pptx/txt/…) download as attachments and
+// every response carries nosniff, so an uploaded file is never rendered —
+// and never served as text/html.
+const INLINE_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+
 export function uploadsStatic() {
-  return express.static(uploadDir(), { fallthrough: false, maxAge: '1h' });
+  const serve = express.static(uploadDir(), { fallthrough: false, maxAge: '1h' });
+  return (req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (!INLINE_IMAGE_EXTS.has(extname(req.path).toLowerCase())) {
+      res.setHeader('Content-Disposition', 'attachment');
+    }
+    serve(req, res, next);
+  };
 }
